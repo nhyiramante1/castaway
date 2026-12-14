@@ -1,5 +1,19 @@
 import { upgrades, crew, finished, type Game, type Job } from "./game.ts";
-import { assign, select, rateLabel } from "./store.ts";
+import { select, rateLabel } from "./store.ts";
+
+// Pointer capture keeps the original element as the target, so deliver the
+// release to the island under the pointer. Each framework owns its assignment.
+export function onCrewDrop(
+  node: HTMLElement,
+  accept: (index: number) => void,
+): () => void {
+  function receive(event: Event) {
+    const index = (event as CustomEvent<number>).detail;
+    if (Number.isInteger(index) && crew[index]) accept(index);
+  }
+  node.addEventListener("crew-drop", receive);
+  return () => node.removeEventListener("crew-drop", receive);
+}
 
 // Use pointer events for mouse, pen and touch. A short tap still selects a survivor.
 export function enableDrag(state: () => Game): void {
@@ -93,7 +107,10 @@ export function enableDrag(state: () => Game): void {
                   detail: { job: destination, resource },
                 }),
               );
-            else assign(destination, index);
+            else
+              target.dispatchEvent(
+                new CustomEvent("crew-drop", { detail: index }),
+              );
           }
         }
         end();

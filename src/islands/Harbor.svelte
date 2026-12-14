@@ -1,11 +1,16 @@
 <script lang="ts">
-  import { subscribe, island, visit } from "../store.ts";
+  import { onCrewDrop } from "../drag.ts";
+  import { assign, subscribe, island, visit } from "../store.ts";
   import { crew } from "../game.ts";
+  function acceptBuilder(button: HTMLButtonElement) {
+    return { destroy: onCrewDrop(button, (index) => assign("raft", index)) };
+  }
   const game = { subscribe };
   const info = $derived(island($game, "raft"));
 </script>
 
 <button
+  use:acceptBuilder
   data-destination="raft"
   class="place harbor"
   disabled={info.disabled}

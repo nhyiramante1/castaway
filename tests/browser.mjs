@@ -133,6 +133,19 @@ try {
       await page.locator("#raftProgress").evaluate((el) => el.value),
       1,
     );
+
+    assert.equal(
+      await page
+        .locator('[data-index="0"][data-job="food"]')
+        .getAttribute("data-best"),
+      "true",
+    );
+    const routes = await page
+      .locator('.actor[data-site="food"]')
+      .evaluateAll((actors) =>
+        actors.map((a) => getComputedStyle(a).animationName),
+      );
+    assert.deepEqual(routes, ["route", "terrace"]);
     await shot("harvest");
     await page.clock.runFor(9500);
     assert.equal(await val("#period"), "Sunset");
@@ -161,7 +174,7 @@ try {
     assert.equal(await val("#day"), "2");
     assert.match(
       await val("#weather"),
-      /High surf at Haven Port. Builders cannot work on the raft tomorrow/,
+      /High surf at Port Gellhorn. Builders cannot work on the raft tomorrow/,
     );
     await click("#play");
     assert.equal(await val("#period"), "Night");
@@ -180,11 +193,24 @@ try {
     await page.clock.runFor(27000);
     assert.match(
       await val("#news"),
-      /High surf at Haven Port. Builders cannot work on the raft today/,
+      /High surf at Port Gellhorn. Builders cannot work on the raft today/,
     );
     assert.equal(
       await page.locator("#localWeather").getAttribute("data-effect"),
       "storm",
+    );
+
+    for (const row of await page.locator(".worker").all()) {
+      assert.deepEqual(
+        await row
+          .locator("[data-job]")
+          .evaluateAll((list) => list.map((b) => b.dataset.job)),
+        ["food", "raft", "wood"],
+      );
+    }
+    assert.equal(
+      await page.locator('[data-job="raft"][data-best="true"]').count(),
+      0,
     );
     await shot("storm");
     await click(portrait(1));
@@ -269,9 +295,19 @@ try {
     for (let i = 0; i < 4; i++) await drag(portrait(i), ".forest strong");
     await click("#play");
     await page.clock.runFor(61000);
+    await click('[data-plan="raft"]');
+    await page.keyboard.press("Escape");
+    await page.locator("#play").filter({ hasText: "Pause" }).waitFor();
     for (const job of ["wood", "food", "raft"]) {
-      await click('[data-plan="' + job + '"]');
+      if (job === "raft") {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await click(".harbor strong");
+        await click("#improve");
+      } else await click('[data-plan="' + job + '"]');
       await click("#build");
+
+      assert.equal(await val("#play"), "Pause", job);
+      assert.equal(await page.locator("#builtNotice").isVisible(), true);
       const structure = page.locator("#structure-" + job);
       assert.equal(await structure.isVisible(), true);
       assert.match(
@@ -285,7 +321,6 @@ try {
     await drag(portrait(1), ".harbor strong");
     assert.match(await val(".farm"), /Ada/);
     assert.match(await val(".harbor"), /Og/);
-    await click("#play");
     await page.waitForTimeout(1100);
     await shot("upgrades");
     await page.emulateMedia({ reducedMotion: "reduce" });

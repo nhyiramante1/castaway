@@ -934,6 +934,28 @@ dialog {
   --reach: 95%;
   --rise: -3%;
 }
+
+.actor[data-route="terrace"] {
+  --path: terrace;
+}
+@keyframes terrace {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  19%,
+  82% {
+    translate: calc(115% * var(--travel)) -6%;
+  }
+  30%,
+  70% {
+    translate: calc(128% * var(--travel)) -44%;
+  }
+  40%,
+  60% {
+    translate: -25% -58%;
+  }
+}
 @keyframes route {
   0%,
   100% {
@@ -1012,7 +1034,8 @@ dialog {
     animation: flutter 8s ease-in-out infinite;
   }
   .running:not(.night) .actor[data-working="true"] i {
-    animation: var(--gesture) var(--cycle) ease-in-out infinite;
+    animation: var(--gesture) calc(var(--cycle) + var(--pace)) ease-in-out
+      var(--delay) infinite;
   }
 }
 @keyframes hammer {
@@ -1028,10 +1051,11 @@ dialog {
 }
 @media (prefers-reduced-motion: no-preference) {
   .running:not(.night) .actor[data-working="true"] {
-    animation: route var(--cycle) ease-in-out infinite;
+    animation: var(--path, route) calc(var(--cycle) + var(--pace)) ease-in-out
+      var(--delay) infinite;
   }
   .running:not(.night) .actor[data-working="true"] i:after {
-    animation: hammer 1.25s infinite;
+    animation: hammer 1.25s var(--delay) infinite;
     transform-origin: bottom left;
   }
   .running.night .actor i {
@@ -1336,10 +1360,10 @@ dialog {
   background-position: 50% center;
 }
 #structure-raft {
-  right: 16%;
-  width: 9%;
-  top: 72%;
-  filter: saturate(0.76) brightness(0.91) drop-shadow(1px 3px 2px #27120699);
+  right: 9%;
+  width: 12%;
+  top: 74%;
+  filter: saturate(1.12) drop-shadow(1px 3px 2px #27120699);
   background-position: 100% center;
 }
 .worker button {
@@ -2126,5 +2150,61 @@ dialog {
   }
   [data-ending="lost"] .outcome {
     animation: fadeIn 0.4s 1.3s both;
+  }
+}
+
+.worker button[data-best="true"] .rating {
+  position: relative;
+}
+.worker button[data-best="true"] .rating:after {
+  content: "★";
+  position: absolute;
+  top: 50%;
+  left: var(--score);
+  transform: translate(-50%, -53%);
+  font-size: 15px;
+  color: #ffce49;
+  -webkit-text-stroke: 1px #75470c;
+}
+#builtNotice {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  background: #104e41;
+  color: #fff2cf;
+  border: 1px solid #ffda77;
+  border-radius: 9px;
+  padding: 5px 8px;
+  font-size: clamp(10px, 1vw, 16px);
+  box-shadow: 0 3px 9px #132a2677;
+}
+#builtNotice[data-site="wood"] {
+  left: 2%;
+  top: 31%;
+}
+#builtNotice[data-site="food"] {
+  right: 2%;
+  top: 23%;
+}
+#builtNotice[data-site="raft"] {
+  right: 4%;
+  top: 60%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .structure:not([hidden]) {
+    animation: install 1.3s ease-out;
+  }
+}
+@keyframes install {
+  from {
+    scale: 0.65;
+    opacity: 0.4;
+  }
+  45% {
+    scale: 1.08;
+    filter: drop-shadow(0 0 10px gold);
+  }
+  to {
+    scale: 1;
   }
 }

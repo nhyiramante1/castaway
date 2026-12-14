@@ -4,6 +4,7 @@ import {
   finished,
   places,
   roles,
+  output,
   stock,
   upgrades,
   type Game,
@@ -17,7 +18,12 @@ const build = el("build") as HTMLButtonElement;
 const price = (job: Job) =>
   upgrades[job].wood + " wood" + (upgrades[job].food ? " + 4 food" : "");
 let current: Game;
-function review(job: Job, resource?: string) {
+let noticeTimer: number;
+function review(
+  job: Job,
+  resource?: string,
+  resume = current.phase === "running",
+) {
   if (finished(current)) return;
   if (current.phase === "running") toggle();
   const u = upgrades[job],
@@ -44,7 +50,7 @@ function review(job: Job, resource?: string) {
   el("afford").textContent = current.built[job]
     ? "Already built."
     : resource === "food" && !u.food
-      ? "This improvement needs wood. Drag food to Timber Isle for the logging station."
+      ? "This improvement needs wood. Drag food to Timberland for the logging station."
       : missing.length
         ? "Still needed: " + missing.join(" and ")
         : "After purchase: " +
@@ -52,16 +58,30 @@ function review(job: Job, resource?: string) {
           " wood and " +
           (have.food - u.food) +
           " food.";
+  function restorePlay() {
+    if (resume && current.phase === "paused") toggle();
+  }
+  panel.onclose = restorePlay;
   build.onclick = () => {
     purchase(job);
+    panel.onclose = null;
     panel.close();
+    restorePlay();
+    if (!current.built[job]) return;
+    const notice = el("builtNotice");
+    notice.dataset.site = job;
+    notice.textContent = "✓ " + u.name + " built";
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => (notice.hidden = true), 3500);
+    el("structure-" + job).scrollIntoView({ block: "nearest" });
   };
   panel.showModal();
 }
 plans.forEach((b) => (b.onclick = () => review(b.dataset.plan as Job)));
 window.addEventListener("project", (e) => {
-  const { job, resource } = (e as CustomEvent).detail;
-  review(job, resource);
+  const { job, resource, resume } = (e as CustomEvent).detail;
+  review(job, resource, resume);
 });
 document
   .querySelectorAll<HTMLElement>(".supply")
@@ -72,6 +92,7 @@ document
   );
 export function overview(s: Game) {
   current = s;
+  if (s.phase === "ready" || finished(s)) el("builtNotice").hidden = true;
   const work = forecast(s),
     live = forecast(s, 0),
     have = stock(s),
@@ -134,7 +155,7 @@ export function overview(s: Game) {
   plans.forEach((b) => {
     const j = b.dataset.plan as Job;
     b.querySelector("small")!.textContent = s.built[j]
-      ? "✓ " + upgrades[j].effect
+      ? "✓ Built · " + upgrades[j].effect
       : price(j);
     b.dataset.ready = String(
       have.wood >= upgrades[j].wood && have.food >= upgrades[j].food,
@@ -155,7 +176,9 @@ export function compare(
     previous === rate ? String(rate) : previous + "→" + rate;
   button.dataset.change =
     rate > previous ? "up" : rate < previous ? "down" : "same";
-  button.style.order = String(-rate);
+  button.dataset.best = String(
+    rate > 0 && crew.every((_, k) => output(s, k, job) <= rate),
+  );
   button
     .querySelector<HTMLElement>(".rating")!
     .style.setProperty("--score", Math.min(100, rate * 12.5) + "%");

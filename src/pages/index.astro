@@ -21,6 +21,7 @@ const equipmentSheet = await getImage({
 });
 const raft = await getImage({ src: boat, format: "webp", width: 900 });
 const duties = ["wood", "food", "raft"] as const;
+const skillOrder = ["food", "raft", "wood"] as const;
 const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
 ---
 
@@ -131,6 +132,7 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
           Crew ↗
         </button>
         <div class="world">
+          <div id="builtNotice" role="status" hidden></div>
           <div id="localWeather" aria-hidden="true"></div>
           {duties.map((j) => (
             <div
@@ -230,7 +232,10 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
           <button aria-label="Close crew panel">×</button>
         </form>
         <h2 id="crewTitle">Crew skills</h2>
-        <p>Output per person for a full day. Arrows show yesterday → today.</p>
+        <p>
+          Daily output · Yesterday → today
+          <br />★ Best for this job today
+        </p>
         {crew.map((p, i) => (
           <section class="worker">
             <button class="crewPick" data-id={i}>
@@ -239,24 +244,18 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
               <small>Idle</small>
             </button>
             <div>
-              {[...duties]
-                .sort((a, b) => p[b] - p[a])
-                .map((job) => (
-                  <button data-job={job} data-index={i}>
-                    <span>
-                      {
-                        { wood: "🪵 Wood", food: "🌽 Food", raft: "⚓ Raft" }[
-                          job
-                        ]
-                      }
-                    </span>
-                    <i
-                      class="rating"
-                      style={{ "--score": p[job] * 25 + "%" }}
-                    ></i>
-                    <b></b>
-                  </button>
-                ))}
+              {skillOrder.map((job) => (
+                <button data-job={job} data-index={i}>
+                  <span>
+                    {{ wood: "🪵 Wood", food: "🌽 Food", raft: "⚓ Raft" }[job]}
+                  </span>
+                  <i
+                    class="rating"
+                    style={{ "--score": p[job] * 25 + "%" }}
+                  ></i>
+                  <b></b>
+                </button>
+              ))}
             </div>
           </section>
         ))}

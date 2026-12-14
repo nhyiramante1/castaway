@@ -212,9 +212,12 @@ window.addEventListener("visit", (event) => {
     upgrades[job].name + (s.built[job] ? " ✓" : " · View cost");
   improve.disabled = s.built[job];
   improve.onclick = () => {
+    const wasRunning = resume;
     resume = false;
     visit.close();
-    window.dispatchEvent(new CustomEvent("project", { detail: { job } }));
+    window.dispatchEvent(
+      new CustomEvent("project", { detail: { job, resume: wasRunning } }),
+    );
   };
   if (
     map.getBoundingClientRect().bottom < 320 ||
@@ -295,14 +298,21 @@ function render(s: Game) {
   }
   map.classList.toggle("running", s.phase === "running");
   const locations = crew.map((p, i) => s.jobs[i] ?? p.home);
+  const climber = s.jobs.lastIndexOf("food");
   actors.forEach((actor, i) => {
     const location = locations[i];
     const group = locations.filter((j) => j === location).length;
     const index = locations.slice(0, i).filter((j) => j === location).length;
     actor.style.setProperty("--slot", String(index - (group - 1) / 2));
     actor.style.setProperty("--camp", String(i - 1.5));
-    actor.style.setProperty("--travel", group >= 3 ? "0.4" : "1");
+    actor.style.setProperty(
+      "--travel",
+      group >= 3 ? "0.32" : group === 2 ? "0.55" : "1",
+    );
     actor.dataset.site = location;
+    actor.dataset.route = i === climber ? "terrace" : "ground";
+    actor.style.setProperty("--delay", -i * 1.37 + "s");
+    actor.style.setProperty("--pace", i * 0.35 + "s");
     actor.dataset.working = String(
       !!s.jobs[i] && output(s, i, location) > 0 && work[location] > 0,
     );
@@ -359,7 +369,9 @@ function render(s: Game) {
     const count = output(s, k, j);
     button.setAttribute("aria-pressed", String(s.jobs[k] === j));
     compare(button, s, k, j, count);
-    button.title = rateLabel(s, k, j);
+    const best =
+      button.dataset.best === "true" ? " Best for this job today." : "";
+    button.title = rateLabel(s, k, j) + best;
     button.setAttribute(
       "aria-label",
       crew[k].name +
@@ -368,7 +380,8 @@ function render(s: Game) {
         ", base skill " +
         crew[k][j] +
         " of 4, output " +
-        count,
+        count +
+        best,
     );
   });
 

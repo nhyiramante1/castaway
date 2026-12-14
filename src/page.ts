@@ -326,7 +326,9 @@ function render(s: Game) {
   byId("wood").textContent = String(have.wood);
   if (!night) byId("food").textContent = String(have.food);
   else clock();
-  byId("raft").textContent = String(s.raft + live.raft);
+  byId("raft").textContent = String(have.raft);
+  (byId("raftProgress") as HTMLProgressElement).value = have.raft;
+  map.dataset.ending = done ? s.phase : "";
   play.textContent = running
     ? "Pause"
     : s.phase === "paused"
@@ -417,9 +419,13 @@ function render(s: Game) {
         " food → " +
         s.food +
         " left";
-    byId("again").focus();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      byId("again").focus();
   }
 }
+document
+  .querySelector(".outcome")!
+  .addEventListener("animationend", () => byId("again").focus());
 subscribe(render);
 enableDrag(() => current);
 setInterval(() => {

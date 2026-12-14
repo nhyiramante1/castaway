@@ -57,6 +57,33 @@ h1 {
   align-items: center;
   gap: 0.5rem;
 }
+
+.raftStat {
+  position: relative;
+  padding-bottom: 7px;
+}
+#raftProgress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  border: none;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #d9c79c;
+  accent-color: #116967;
+}
+#raftProgress::-webkit-progress-bar {
+  background: #d9c79c;
+}
+#raftProgress::-webkit-progress-value {
+  background: linear-gradient(90deg, #12544e, #239581);
+  border-radius: 5px;
+}
+#raftProgress::-moz-progress-bar {
+  background: #116967;
+}
 .stats strong {
   color: var(--pine);
 }
@@ -483,6 +510,7 @@ dialog {
   --size: 380%;
 }
 .face,
+.passenger,
 .worker i[data-face],
 .actor i {
   background-image: var(--sheet);
@@ -596,6 +624,10 @@ dialog {
   background-position: 100% 100%;
 }
 .boat:is([data-stage="1"], [data-stage="2"]) {
+  width: 14%;
+  right: 47%;
+  bottom: 18%;
+  filter: drop-shadow(1px 3px 1px #35160099);
   clip-path: inset(0 0 10%);
 }
 @keyframes bob {
@@ -604,7 +636,7 @@ dialog {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .running .boat,
+  .running .boat:is([data-stage="3"], [data-stage="4"]),
   .running .camp {
     animation: bob 3s ease-in-out infinite;
   }
@@ -858,7 +890,7 @@ dialog {
   top: 40%;
 }
 #pile-raft {
-  left: 53%;
+  left: 54%;
   top: 76%;
 }
 .night .pile {
@@ -899,7 +931,7 @@ dialog {
   --rise: -10%;
 }
 .world:has(#structure-raft:not([hidden])) .actor[data-site="raft"] {
-  --reach: 115%;
+  --reach: 95%;
   --rise: -3%;
 }
 @keyframes route {
@@ -1304,8 +1336,10 @@ dialog {
   background-position: 50% center;
 }
 #structure-raft {
-  right: 12%;
-  top: 74%;
+  right: 16%;
+  width: 9%;
+  top: 72%;
+  filter: saturate(0.76) brightness(0.91) drop-shadow(1px 3px 2px #27120699);
   background-position: 100% center;
 }
 .worker button {
@@ -1904,5 +1938,193 @@ dialog {
   #visit > button {
     padding: 8px;
     font-size: 0.87rem;
+  }
+}
+
+/* Clear the map for the final trip or the last night at camp. */
+.map:is([data-ending="won"], [data-ending="lost"])
+  :is(.clock, #manage, .place, .pile, #localWeather, .actor span) {
+  display: none;
+}
+.map[data-ending="won"] .world::after {
+  background: transparent;
+}
+.map[data-ending="lost"] .world::after {
+  background: #10182d99;
+}
+.map[data-ending="lost"] .world {
+  filter: saturate(0.48);
+}
+.map[data-ending="lost"] .camp {
+  display: block;
+  filter: grayscale(0.75);
+  opacity: 0.45;
+}
+.map[data-ending="lost"] .actor {
+  left: calc(69% + var(--camp) * 8%);
+  top: 74%;
+  z-index: 1;
+  filter: brightness(0.8);
+}
+.map[data-ending="lost"] .actor i {
+  transform: rotate(9deg) scaleY(0.85);
+}
+.outcome {
+  width: max-content;
+  padding: 18px 26px;
+  line-height: 1.55;
+}
+.outcome button {
+  margin-top: 10px;
+}
+[data-ending="lost"] .outcome {
+  bottom: 36%;
+  border-color: #874333;
+}
+[data-ending="lost"] h2 {
+  color: #903d27;
+}
+[data-ending="won"] .outcome {
+  top: 28%;
+  border-color: #316c5c;
+}
+[data-ending="won"] h2 {
+  color: var(--pine);
+}
+[data-ending="won"] .actor {
+  opacity: 0;
+}
+[data-ending="won"] .boat {
+  z-index: 2;
+  width: 22%;
+  left: 50%;
+  top: 22%;
+  right: auto;
+  bottom: auto;
+  translate: -50% -75%;
+  scale: 0.22;
+}
+.passenger {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1/2;
+  bottom: calc(17% + var(--seat) * 2%);
+  left: calc(12% + var(--seat) * 15%);
+  filter: drop-shadow(0 2px 1px #271406aa);
+}
+@media (max-width: 680px) {
+  [data-ending="won"] .boat {
+    width: 32%;
+  }
+  .boat:is([data-stage="1"], [data-stage="2"]) {
+    width: 19%;
+    bottom: 19%;
+    right: 46%;
+  }
+}
+@keyframes board {
+  0% {
+    opacity: 1;
+  }
+  58% {
+    left: calc(68% + var(--camp) * 7%);
+    top: 76%;
+    opacity: 1;
+  }
+  95%,
+  100% {
+    left: calc(81% + var(--camp) * 3%);
+    top: 91%;
+    scale: 0.55;
+    opacity: 0;
+  }
+}
+@keyframes embark {
+  from {
+    opacity: 0;
+    translate: 0 -25%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* Round the west end of the pier before turning up the channel. */
+@keyframes sail {
+  0% {
+    left: 82%;
+    top: 92%;
+    scale: 1;
+  }
+  24% {
+    left: 46%;
+    top: 94%;
+    scale: 0.78;
+  }
+  40% {
+    left: 25%;
+    top: 83%;
+    scale: 0.58;
+  }
+  51% {
+    left: 24%;
+    top: 74%;
+    scale: 0.5;
+  }
+  70% {
+    left: 49%;
+    top: 57%;
+    scale: 0.36;
+  }
+  83% {
+    left: 53%;
+    top: 43%;
+    scale: 0.3;
+  }
+  100% {
+    left: 50%;
+    top: 22%;
+    scale: 0.22;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@keyframes embers {
+  from {
+    opacity: 1;
+    filter: none;
+  }
+  to {
+    opacity: 0.2;
+    filter: grayscale(1);
+    scale: 0.55;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ending="won"] .actor {
+    animation: board 1.6s calc((var(--camp) + 1.5) * 0.18s) both;
+  }
+  [data-ending="won"] .passenger {
+    animation: embark 0.38s calc(1.24s + var(--seat) * 0.18s) both;
+  }
+  [data-ending="won"] .boat {
+    animation: sail 5s 2.25s linear both;
+  }
+  [data-ending="won"] .outcome {
+    animation: fadeIn 0.45s 6s both;
+  }
+  [data-ending="lost"] .camp {
+    animation: embers 2s both;
+  }
+  [data-ending="lost"] .outcome {
+    animation: fadeIn 0.4s 1.3s both;
   }
 }

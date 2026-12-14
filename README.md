@@ -38,6 +38,8 @@ For the browser test, run `npm run preview -- --host 127.0.0.1 --port 4367` afte
 
 ## Map and controls
 
+The raft meter tracks completed planks. Construction starts on the pier and moves onto the water at 20 planks. Finish all 36 and feed everyone that night to sail away.
+
 Select a survivor and an island to preview the change. The Crew drawer pauses play on small screens. Built improvements appear on the map and change the workers’ routes. CSS handles movement independently of the game timer, so reduced motion leaves production unchanged.
 
 A ten-day escape takes about five minutes without pauses. Reloading starts a new voyage. Only the dismissal of the introductory tips is saved locally.

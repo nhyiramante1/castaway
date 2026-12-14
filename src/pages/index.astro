@@ -51,11 +51,17 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
           <div>
             Wood <strong id="wood">0</strong>
           </div>
-          <div>
+          <div class="raftStat">
             Raft{" "}
             <strong>
               <span id="raft">0</span> of {goal}
             </strong>
+            <progress
+              aria-label="Raft planks"
+              id="raftProgress"
+              value="0"
+              max={goal}
+            ></progress>
           </div>
         </div>
         <nav>
@@ -187,7 +193,7 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
             <button>Cancel</button>
           </form>
         </dialog>
-        <div class="outcome" hidden>
+        <div class="outcome" role="region" aria-labelledby="result" hidden>
           <h2 id="result"></h2>
           <p id="reason"></p>
           <p id="finalMeal"></p>

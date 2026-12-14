@@ -129,6 +129,10 @@ try {
     );
     assert.match(await val(".harbor b"), /1 plank built · 3 expected by dusk/);
     assert.equal(await val("#total-food"), "15");
+    assert.equal(
+      await page.locator("#raftProgress").evaluate((el) => el.value),
+      1,
+    );
     await shot("harvest");
     await page.clock.runFor(9500);
     assert.equal(await val("#period"), "Sunset");
@@ -209,10 +213,32 @@ try {
     await shot("raft");
     await page.clock.runFor(520000);
     assert.equal(await val("#result"), "All four escaped!");
+    assert.equal(await page.locator(".passenger").count(), 4);
+    assert.equal(
+      await page.locator("#raftProgress").evaluate((el) => el.value),
+      36,
+    );
+    await page.waitForTimeout(2250);
+    await shot("boarding");
+    await page.waitForTimeout(2500);
+    await shot("sailing");
+    await page.locator("#again").waitFor({ state: "visible" });
+    await page.waitForTimeout(550);
+    await shot("escaped");
     await click("#again");
+    assert.equal(await page.locator(".boat").count(), 0);
+    assert.equal(
+      await page.locator("#raftProgress").evaluate((el) => el.value),
+      0,
+    );
     await click("#play");
     await page.clock.runFor(116000);
     assert.equal(await val("#result"), "Out of food");
+    await page.locator("#again").waitFor({ state: "visible" });
+    assert.equal(await page.locator(".clock").isVisible(), false);
+    assert.equal(await page.locator("#manage").isVisible(), false);
+    await page.waitForTimeout(550);
+    await shot("lost");
     assert.match(await val("#finalMeal"), /0 of 4 fed/);
     await click("#restart");
     assert.equal(await val("#day"), "1");
@@ -262,6 +288,17 @@ try {
     await click("#play");
     await page.waitForTimeout(1100);
     await shot("upgrades");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await click("#restart");
+    await click("#play");
+    await page.clock.runFor(116000);
+    assert.equal(await page.locator("#again").isVisible(), true);
+    assert.equal(
+      await page
+        .locator(".outcome")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "none",
+    );
     console.log("passed", width);
   }
 } finally {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { subscribe, island, visit } from "../store.ts";
+  import { crew } from "../game.ts";
   const game = { subscribe };
   const info = $derived(island($game, "raft"));
 </script>
@@ -25,4 +26,10 @@
           ? 3
           : 4}
     aria-hidden="true"
-  ></div>{/if}
+  >
+    {#if $game.phase === "won"}{#each crew as person, index}<i
+          class="passenger"
+          data-face={index}
+          style:--seat={index}
+        ></i>{/each}{/if}
+  </div>{/if}

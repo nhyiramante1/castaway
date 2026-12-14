@@ -1344,6 +1344,33 @@ dialog {
   animation-duration: 0.42s;
   animation-delay: -0.21s;
 }
+
+#localWeather[data-effect="fog"] {
+  background:
+    linear-gradient(165deg, #e2f1f59c, #d3e6eb33),
+    repeating-linear-gradient(175deg, transparent, #fff9 12%, transparent 24%) 0
+      0 / 200% 100%;
+}
+#localWeather[data-effect="sunlight"] {
+  background: repeating-linear-gradient(
+      120deg,
+      #ffde6622,
+      #fff6ae77 8%,
+      #ffda4411 15%
+    )
+    0 0 / 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .running:not(.night)
+    #localWeather:is([data-effect="fog"], [data-effect="sunlight"]) {
+    animation: drift 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes drift {
+  to {
+    background-position: 100% 0;
+  }
+}
 #localWeather[data-effect="heat"] {
   background: radial-gradient(#ffc35499, #e07a3844);
 }

@@ -11,48 +11,78 @@ export const crew = [
   { name: "Jo", wood: 4, food: 2, raft: 1, home: "raft" },
 ] as const;
 export const goal = 36;
-export const seconds = 18;
+export const seconds = 25;
 export interface Weather {
   job: Job;
   title: string;
   effect: string;
+  visual: string;
+  icon: string;
   multiplier: number;
 }
 export const events: Weather[] = [
   {
     job: "wood",
+    visual: "tracks",
+    icon: "🐾",
     title: "Tiger tracks",
     effect: "Workers cannot gather wood",
     multiplier: 0,
   },
   {
     job: "food",
+    visual: "rain",
+    icon: "🌦️",
     title: "Warm showers",
     effect: "Each farmer grows twice as much food",
     multiplier: 2,
   },
   {
     job: "raft",
+    visual: "storm",
+    icon: "⛈️",
     title: "High surf",
     effect: "Builders cannot work on the raft",
     multiplier: 0,
   },
   {
     job: "wood",
+    visual: "leaves",
+    icon: "🍃",
     title: "Fallen trees",
     effect: "Each worker gathers twice as much wood",
     multiplier: 2,
   },
   {
     job: "food",
+    visual: "heat",
+    icon: "☀️",
     title: "Drought",
     effect: "Farmers cannot grow food",
     multiplier: 0,
   },
   {
     job: "raft",
+    visual: "shine",
+    icon: "🌤️",
     title: "Calm waters",
     effect: "Builders work twice as fast but still need one wood per plank",
+    multiplier: 2,
+  },
+  {
+    job: "wood",
+    title: "Dense fog",
+    visual: "fog",
+    icon: "🌫️",
+    effect: "Workers cannot safely gather wood",
+    multiplier: 0,
+  },
+  {
+    job: "food",
+    title: "Bright sunshine",
+    visual: "sunlight",
+    icon: "🌞",
+    effect: "Each farmer grows twice as much food",
     multiplier: 2,
   },
 ];
@@ -139,7 +169,7 @@ export function output(s: Game, i: number, job: Job) {
   );
 }
 
-// One second earns each worker's skill in points. 18 points make one unit.
+// One second earns each worker's skill in points. A full day at skill 1 makes one unit.
 function accumulate(s: Game, duration: number) {
   const points = { ...s.points };
   // Automatic production starts when built and continues during closures.

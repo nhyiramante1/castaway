@@ -9,6 +9,7 @@ import {
   forecast,
   goal,
   events,
+  seconds,
 } from "../src/game.ts";
 const running = () => ({ ...start(), phase: "running" });
 test("idle crew, frozen before play and while paused", () => {
@@ -64,12 +65,12 @@ test("daily help increases output, respects wood and resets at dawn", () => {
 
 test("moving at midday preserves completed work and cannot duplicate it", () => {
   let s = { ...running(), jobs: ["food", null, null, null] };
-  for (let t = 0; t < 9; t++) s = workSecond(s);
-  assert.equal(forecast(s, 0).food, 2);
+  for (let t = 0; t < 10; t++) s = workSecond(s);
+  assert.equal(forecast(s, 0).food, 1);
   s.jobs[0] = "wood";
-  assert.deepEqual(forecast(s), { food: 2, wood: 1, raft: 0 });
+  assert.deepEqual(forecast(s), { food: 1, wood: 1, raft: 0 });
   const end = advance(s);
-  assert.equal(end.food, 10);
+  assert.equal(end.food, 9);
   assert.equal(end.wood, 1);
   assert.equal(end.elapsed, 0);
   assert.equal(forecast(end, 0).food, 0);
@@ -82,7 +83,7 @@ test("opportunities rotate and never override an island closure", () => {
   assert.equal(workSecond({ ...s, phase: "paused" }).elapsed, 0);
 });
 
-test("all three favorable events double every worker, subject to available wood", () => {
+test("all favorable events double every worker, subject to available wood", () => {
   for (const today of events.filter((e) => e.multiplier === 2)) {
     const s = { ...running(), jobs: Array(4).fill(today.job), wood: 30 };
     assert.equal(
@@ -120,7 +121,11 @@ test("dinner uses fresh food once and reports shortages even on escape day", () 
 test("stockpiles carry surplus and cannot spend raft wood twice", () => {
   const farmers = { ...running(), jobs: ["food", "food", "food", null] };
   assert.equal(advance(farmers).food, 16);
-  const s = { ...running(), wood: 6, points: { wood: 18, food: 0, raft: 36 } };
+  const s = {
+    ...running(),
+    wood: 6,
+    points: { wood: seconds, food: 0, raft: 2 * seconds },
+  };
   assert.equal(stock(s).wood, 5);
   assert.equal(build(s, "food"), s);
 });

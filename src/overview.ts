@@ -117,13 +117,7 @@ export function overview(s: Game) {
       " of 36 planks";
   for (const when of ["today", "tomorrow"] as const) {
     const event = s[when];
-    el(when + "Icon").textContent = event
-      ? {
-          food: event.multiplier ? "🌦️" : "☀️",
-          wood: event.multiplier ? "🍃" : "🐾",
-          raft: event.multiplier ? "🌤️" : "⛈️",
-        }[event.job]
-      : "☀️";
+    el(when + "Icon").textContent = event?.icon ?? "☀️";
     el(when).textContent = event
       ? event.title +
         (event.job === "raft" ? " at " : " on ") +

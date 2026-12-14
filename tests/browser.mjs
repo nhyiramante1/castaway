@@ -16,7 +16,7 @@ try {
     });
     await page.clock.install();
     await page.addInitScript(() => {
-      Math.random = () => 0.4;
+      Math.random = () => 0.3;
     });
     await page.goto("http://127.0.0.1:4367", { waitUntil: "networkidle" });
     const shot = (name) =>
@@ -118,7 +118,7 @@ try {
     }
     await click("#play");
     await page.waitForTimeout(950);
-    await page.clock.runFor(8500);
+    await page.clock.runFor(12500);
     assert.equal(await val("#food"), "15");
     assert.equal(await val("#raft"), "1");
     assert.equal(await val("#pile-wood b"), "2");
@@ -130,7 +130,7 @@ try {
     assert.match(await val(".harbor b"), /1 plank built · 3 expected by dusk/);
     assert.equal(await val("#total-food"), "15");
     await shot("harvest");
-    await page.clock.runFor(6500);
+    await page.clock.runFor(9500);
     assert.equal(await val("#period"), "Sunset");
     await shot("sunset");
     await click(width >= 1120 ? "#play" : "#manage");
@@ -173,7 +173,7 @@ try {
     await page.clock.runFor(3000);
     assert.equal(await val("#food"), "15");
     assert.equal(await page.locator("#dinner .fed").count(), 4);
-    await page.clock.runFor(20000);
+    await page.clock.runFor(27000);
     assert.match(
       await val("#news"),
       /High surf at Haven Port. Builders cannot work on the raft today/,
@@ -204,14 +204,14 @@ try {
     await click(".forest strong");
     assert.equal(await page.locator("#extra").isDisabled(), true);
     await page.keyboard.press("Escape");
-    await page.clock.runFor(184000);
+    await page.clock.runFor(240000);
     await page.waitForTimeout(1100);
     await shot("raft");
-    await page.clock.runFor(390000);
+    await page.clock.runFor(520000);
     assert.equal(await val("#result"), "All four escaped!");
     await click("#again");
     await click("#play");
-    await page.clock.runFor(93000);
+    await page.clock.runFor(116000);
     assert.equal(await val("#result"), "Out of food");
     assert.match(await val("#finalMeal"), /0 of 4 fed/);
     await click("#restart");
@@ -220,7 +220,7 @@ try {
     await drag(portrait(0), ".forest strong");
     await drag(portrait(3), ".forest strong");
     await click("#play");
-    await page.clock.runFor(18000);
+    await page.clock.runFor(25000);
     assert.equal(await val("#total-wood"), "6");
     if (width >= 1120) await drag('[data-resource="wood"]', ".farm strong");
     else await click('[data-plan="food"]');

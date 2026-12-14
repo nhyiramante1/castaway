@@ -279,19 +279,7 @@ function render(s: Game) {
   const weather = byId("localWeather");
   const site = s.today?.job;
   weather.dataset.site = site ?? "";
-  weather.dataset.effect = !site
-    ? ""
-    : site === "food"
-      ? s.today?.multiplier
-        ? "rain"
-        : "heat"
-      : site === "raft"
-        ? s.today?.multiplier
-          ? "shine"
-          : "storm"
-        : s.today?.multiplier
-          ? "leaves"
-          : "tracks";
+  weather.dataset.effect = s.today?.visual ?? "";
   current = s;
   overview(s);
   const work = forecast(s);

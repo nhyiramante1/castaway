@@ -92,7 +92,7 @@ document
       (b.onclick = () =>
         review(b.dataset.resource === "food" ? "wood" : "food")),
   );
-export function overview(s: Game) {
+export function overview(s: Game): void {
   current = s;
   if (s.phase === "ready" || finished(s)) el("builtNotice").hidden = true;
   const work = forecast(s),
@@ -172,7 +172,7 @@ export function compare(
   i: number,
   job: Job,
   rate: number,
-) {
+): void {
   const previous = s.yesterday?.[i][roles.indexOf(job)] ?? crew[i][job];
   button.querySelector("b")!.textContent =
     previous === rate ? String(rate) : previous + "→" + rate;

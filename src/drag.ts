@@ -2,7 +2,7 @@ import { upgrades, crew, finished, type Game, type Job } from "./game.ts";
 import { assign, select, rateLabel } from "./store.ts";
 
 // Use pointer events for mouse, pen and touch. A short tap still selects a survivor.
-export function enableDrag(state: () => Game) {
+export function enableDrag(state: () => Game): void {
   const map = document.querySelector<HTMLElement>(".map")!;
   const ghost = document.createElement("div");
   ghost.className = "drag-label";

@@ -156,10 +156,10 @@ export function start(): Game {
     tomorrow: null,
   };
 }
-export function finished(s: Game) {
+export function finished(s: Game): boolean {
   return s.phase === "won" || s.phase === "lost";
 }
-export function output(s: Game, i: number, job: Job) {
+export function output(s: Game, i: number, job: Job): number {
   const multiplier = s.today?.job === job ? s.today.multiplier : 1;
   const boost =
     s.opportunity?.person === i && s.opportunity.job === job ? 3 : 0;
@@ -184,7 +184,10 @@ export function workSecond(s: Game): Game {
   if (s.phase !== "running" || s.elapsed >= seconds) return s;
   return { ...s, points: accumulate(s, 1), elapsed: s.elapsed + 1 };
 }
-export function forecast(s: Game, remaining = seconds - s.elapsed) {
+export function forecast(
+  s: Game,
+  remaining = seconds - s.elapsed,
+): Record<Job, number> {
   const points = accumulate(s, remaining);
   const total = {
     wood: Math.floor(points.wood / seconds),
@@ -207,7 +210,7 @@ export function forecast(s: Game, remaining = seconds - s.elapsed) {
   return total;
 }
 export const roles: Job[] = ["wood", "food", "raft"];
-export function stock(s: Game, work = forecast(s, 0)) {
+export function stock(s: Game, work = forecast(s, 0)): Record<Job, number> {
   return {
     food: s.food + work.food - s.spent.food,
     wood: s.wood + work.wood - work.raft - s.spent.wood,
@@ -266,7 +269,7 @@ export function advance(s: Game, random = Math.random): Game {
   };
 }
 
-export function canHelp(s: Game, job: Job) {
+export function canHelp(s: Game, job: Job): boolean {
   if (finished(s) || s.extra || s.phase === "ready") return false;
   const amount = forecast(s)[job];
   return s.jobs.includes(job) && forecast({ ...s, extra: job })[job] > amount;

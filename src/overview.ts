@@ -91,7 +91,7 @@ export function overview(s: Game) {
     " · " +
     end.wood +
     " wood left";
-  const gain = left - s.food;
+  const gain = Math.max(0, left) - s.food;
   el("net").textContent = done
     ? "Voyage ended"
     : "Day " +
@@ -102,7 +102,9 @@ export function overview(s: Game) {
       (gain > 0
         ? "Surplus: +" + gain + " food"
         : gain === 0
-          ? "Food supply steady"
+          ? left < 0
+            ? "No stored food left"
+            : "Food supply steady"
           : "Using " + -gain + " stored food");
 
   el("net").classList.toggle("short", left < 0);

@@ -238,6 +238,30 @@ try {
       await click("#send");
     }
     assert.match(await val("#net"), /Surplus: .4 food/);
+
+    await click("#restart");
+    for (let i = 0; i < 4; i++) await drag(portrait(i), ".forest strong");
+    await click("#play");
+    await page.clock.runFor(61000);
+    for (const job of ["wood", "food", "raft"]) {
+      await click('[data-plan="' + job + '"]');
+      await click("#build");
+      const structure = page.locator("#structure-" + job);
+      assert.equal(await structure.isVisible(), true);
+      assert.match(
+        await structure.evaluate((el) => getComputedStyle(el).backgroundImage),
+        /upgrades/,
+      );
+    }
+    assert.match(await val("#net"), /Using 4 stored food/);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await drag(portrait(0), ".farm strong");
+    await drag(portrait(1), ".harbor strong");
+    assert.match(await val(".farm"), /Ada/);
+    assert.match(await val(".harbor"), /Og/);
+    await click("#play");
+    await page.waitForTimeout(1100);
+    await shot("upgrades");
     console.log("passed", width);
   }
 } finally {

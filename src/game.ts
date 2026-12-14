@@ -119,7 +119,8 @@ export const upgrades = {
 export interface Game {
   built: Record<Job, boolean>;
   spent: { food: number; wood: number };
-  yesterday: number[][] | null;
+  // There is no previous day's production on the first morning.
+  yesterday?: number[][];
   dinner: { before: number; eaten: number } | null;
   elapsed: number;
   points: Record<Job, number>;
@@ -139,7 +140,6 @@ export function start(): Game {
   return {
     built: { wood: false, food: false, raft: false },
     spent: { food: 0, wood: 0 },
-    yesterday: null,
     dinner: null,
     elapsed: 0,
     points: { wood: 0, food: 0, raft: 0 },

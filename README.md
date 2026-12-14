@@ -29,8 +29,19 @@ For the browser test, run `npm run preview -- --host 127.0.0.1 --port 4367` afte
 3. The page subscribes too. Its script updates the resource bar, crew portraits and forecast directly in the page HTML. It owns the only timer and sends play, pause and restart actions to the store.
 4. Each island uses `client:load` because any island can be the first destination. The three runtimes add download cost. The game rules in `src/game.ts` have no UI dependencies.
 
-Once per day, visit one productive island to gather three extra food, salvage three wood or lash up to two additional planks. Keep the island working through dusk. The next local event is drawn one day ahead. Events double base production or close one island for a day. The personal bonus is added separately. Every second adds the worker’s current skill to the island’s points. Every 25 points make one unit. The first number on an island counts completed units. The second projects the total at dusk using the remaining seconds. Switching jobs preserves points already earned. At dusk the game deducts one food per survivor once and partial units expire. The camp scene replays that deduction one meal at a time. From day two, a rotating gold bonus adds three to one worker’s rate for a different role. Missing a meal takes precedence over sailing. The Crew drawer pauses play and shows the potential yield for each person and job. The map clock and lighting use the same elapsed time. Only the dismissal of the introductory tips is stored locally. Reloading starts a new voyage.
+## Reading a day
+
+- **Plan ahead.** Check tomorrow’s forecast before spending supplies. Dense fog stops workers on Timber Isle, while bright sunshine doubles farmers’ base output on Harvest Isle. A clear day separates events. From day two, a rotating gold bonus adds three to one crew member’s rate in a different role.
+- **Compare output.** An island shows what the crew has finished and what it expects by dusk. Every second, each worker adds their current rate in points. Each 25 points produces one unit. For example, Ada at a rate of four earns 40 points in ten seconds, enough for one food with 15 points left. Reassigning her leaves those points on the farm until dusk.
+- **Help once a day.** Visit a working island to gather three extra food, salvage three wood or finish up to two extra planks. Keep a productive worker there through dusk. Every plank still costs one wood.
+- **Feed the crew.** At dusk, partial points expire and each survivor eats one food. Camp shows the meals one by one. A food shortage ends the voyage even if the last plank was built that day.
+
+## Map and controls
+
+Select a survivor and an island to preview the change. The Crew drawer pauses play on small screens. Built improvements appear on the map and change the workers’ routes. CSS handles movement independently of the game timer, so reduced motion leaves production unchanged.
+
+A ten-day escape takes about five minutes without pauses. Reloading starts a new voyage. Only the dismissal of the introductory tips is saved locally.
 
 ## Credits
 
-AI-assisted implementation and original generated map, character and raft artwork. Fraunces and DM Sans are bundled locally via Fontsource.
+AI-assisted implementation and original generated map, character, equipment and raft artwork. Fraunces and DM Sans are bundled locally via Fontsource.

@@ -73,6 +73,8 @@ function clock() {
   byId("time").textContent = seconds - elapsed + "s to dusk";
   map.dataset.light = String(phase);
 }
+// Camp only replays the meal already deducted by advance(). The page pauses
+// production for five seconds while it shows each serving.
 let night = 0;
 let running = false;
 function restart() {

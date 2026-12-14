@@ -28,11 +28,14 @@ function review(
 ) {
   if (finished(current)) return;
   if (current.phase === "running") toggle();
-  const u = upgrades[job],
+  const upgrade = upgrades[job],
     have = stock(current);
-  el("planTitle").textContent = u.icon + " " + u.name;
+  el("planTitle").textContent = upgrade.icon + " " + upgrade.name;
   el("planDetails").textContent =
-    places[job] + " · " + u.effect + ". Starts now and lasts for this voyage.";
+    places[job] +
+    " · " +
+    upgrade.effect +
+    ". Starts now and lasts for this voyage.";
   el("cost").textContent =
     "Cost: " +
     price(job) +
@@ -42,23 +45,23 @@ function review(
     have.food +
     " food.";
   const missing = [
-    u.wood > have.wood ? u.wood - have.wood + " wood" : "",
-    u.food > have.food ? u.food - have.food + " food" : "",
+    upgrade.wood > have.wood ? upgrade.wood - have.wood + " wood" : "",
+    upgrade.food > have.food ? upgrade.food - have.food + " food" : "",
   ].filter(Boolean);
   build.disabled =
     current.built[job] ||
     missing.length > 0 ||
-    !!(resource === "food" && !u.food);
+    !!(resource === "food" && !upgrade.food);
   el("afford").textContent = current.built[job]
     ? "Already built."
-    : resource === "food" && !u.food
+    : resource === "food" && !upgrade.food
       ? "This improvement needs wood. Drag food to Timberland for the logging station."
       : missing.length
         ? "Still needed: " + missing.join(" and ")
         : "After purchase: " +
-          (have.wood - u.wood) +
+          (have.wood - upgrade.wood) +
           " wood and " +
-          (have.food - u.food) +
+          (have.food - upgrade.food) +
           " food.";
   function restorePlay() {
     if (resume && current.phase === "paused") toggle();
@@ -72,7 +75,7 @@ function review(
     if (!current.built[job]) return;
     const notice = el("builtNotice");
     notice.dataset.site = job;
-    notice.textContent = "✓ " + u.name + " built";
+    notice.textContent = "✓ " + upgrade.name + " built";
     notice.hidden = false;
     clearTimeout(noticeTimer);
     noticeTimer = window.setTimeout(() => (notice.hidden = true), 3500);
@@ -80,7 +83,9 @@ function review(
   };
   panel.showModal();
 }
-plans.forEach((b) => (b.onclick = () => review(b.dataset.plan as Job)));
+plans.forEach(
+  (button) => (button.onclick = () => review(button.dataset.plan as Job)),
+);
 window.addEventListener("project", (e) => {
   const { job, resource, resume } = (e as CustomEvent).detail;
   review(job, resource, resume);
@@ -88,19 +93,33 @@ window.addEventListener("project", (e) => {
 document
   .querySelectorAll<HTMLElement>(".supply")
   .forEach(
-    (b) =>
-      (b.onclick = () =>
-        review(b.dataset.resource === "food" ? "wood" : "food")),
+    (button) =>
+      (button.onclick = () =>
+        review(button.dataset.resource === "food" ? "wood" : "food")),
   );
-export function overview(s: Game): void {
-  current = s;
-  if (s.phase === "ready" || finished(s)) el("builtNotice").hidden = true;
-  const work = forecast(s),
-    live = forecast(s, 0),
-    have = stock(s),
-    end = stock(s, work);
+export function forecastText(game: Game, when: "today" | "tomorrow"): string {
+  const event = game[when];
+  return event
+    ? event.title +
+        (event.job === "raft" ? " at " : " on ") +
+        places[event.job] +
+        ". " +
+        event.effect +
+        " " +
+        when +
+        "."
+    : "Clear skies";
+}
+
+export function overview(game: Game): void {
+  current = game;
+  if (game.phase === "ready" || finished(game)) el("builtNotice").hidden = true;
+  const work = forecast(game),
+    live = forecast(game, 0),
+    have = stock(game),
+    end = stock(game, work);
   const left = end.food - crew.length;
-  const done = finished(s);
+  const done = finished(game);
   el("total-food").textContent = String(have.food);
   el("total-wood").textContent = String(have.wood);
   el("usage-food").textContent = done
@@ -114,11 +133,11 @@ export function overview(s: Game): void {
     " · " +
     end.wood +
     " wood left";
-  const gain = Math.max(0, left) - s.food;
+  const gain = Math.max(0, left) - game.food;
   el("net").textContent = done
     ? "Voyage ended"
     : "Day " +
-      s.day +
+      game.day +
       " after dinner: " +
       summary +
       "\n" +
@@ -131,58 +150,53 @@ export function overview(s: Game): void {
           : "Using " + -gain + " stored food");
 
   el("net").classList.toggle("short", left < 0);
-  el("summary").textContent = done
+  const duskReport = done
     ? "Voyage ended"
     : "Day " +
-      s.day +
+      game.day +
       " at dusk: " +
       summary +
       " · " +
       end.raft +
       " of 36 planks";
+  el("summary").textContent = duskReport;
+  el("balance").textContent = done ? "" : duskReport;
   for (const when of ["today", "tomorrow"] as const) {
-    const event = s[when];
+    const event = game[when];
     el(when + "Icon").textContent = event?.icon ?? "☀️";
-    el(when).textContent = event
-      ? event.title +
-        (event.job === "raft" ? " at " : " on ") +
-        places[event.job] +
-        ". " +
-        event.effect +
-        " " +
-        when +
-        "."
-      : "Clear skies";
+    el(when).textContent = forecastText(game, when);
   }
-  plans.forEach((b) => {
-    const j = b.dataset.plan as Job;
-    b.querySelector("small")!.textContent = s.built[j]
-      ? "✓ Built · " + upgrades[j].effect
-      : price(j);
-    b.dataset.ready = String(
-      have.wood >= upgrades[j].wood && have.food >= upgrades[j].food,
+  plans.forEach((button) => {
+    const job = button.dataset.plan as Job;
+    button.querySelector("small")!.textContent = game.built[job]
+      ? "✓ Built · " + upgrades[job].effect
+      : price(job);
+    button.dataset.ready = String(
+      have.wood >= upgrades[job].wood && have.food >= upgrades[job].food,
     );
-    b.disabled = s.built[j] || done;
-    el("structure-" + j).hidden = !s.built[j];
+    button.disabled = game.built[job] || done;
+    el("structure-" + job).hidden = !game.built[job];
   });
 }
 export function compare(
   button: HTMLButtonElement,
-  s: Game,
-  i: number,
+  game: Game,
+  crewIndex: number,
   job: Job,
   rate: number,
 ): void {
-  const previous = s.yesterday?.[i][roles.indexOf(job)] ?? crew[i][job];
+  const previous =
+    game.yesterday?.[crewIndex][roles.indexOf(job)] ?? crew[crewIndex][job];
   button.querySelector("b")!.textContent =
     previous === rate ? String(rate) : previous + "→" + rate;
   button.dataset.change =
     rate > previous ? "up" : rate < previous ? "down" : "same";
   button.dataset.best = String(
-    rate > 0 && crew.every((_, k) => output(s, k, job) <= rate),
+    rate > 0 &&
+      crew.every((_, otherIndex) => output(game, otherIndex, job) <= rate),
   );
   button
     .querySelector<HTMLElement>(".rating")!
     .style.setProperty("--score", Math.min(100, rate * 12.5) + "%");
-  button.disabled = finished(s);
+  button.disabled = finished(game);
 }

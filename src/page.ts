@@ -23,12 +23,14 @@ import {
   tick,
 } from "./store.ts";
 import { enableDrag } from "./drag.ts";
-import { overview, compare } from "./overview.ts";
+import { overview, compare, forecastText } from "./overview.ts";
 const byId = (id: string) => document.getElementById(id)!;
 const cards = document.querySelectorAll<HTMLButtonElement>(".person");
-cards.forEach((button, i) => (button.onclick = () => select(i)));
+cards.forEach(
+  (button, crewIndex) => (button.onclick = () => select(crewIndex)),
+);
 const picks = document.querySelectorAll<HTMLButtonElement>(".crewPick");
-picks.forEach((b, i) => (b.onclick = () => select(i)));
+picks.forEach((badge, crewIndex) => (badge.onclick = () => select(crewIndex)));
 const play = byId("play") as HTMLButtonElement;
 play.onclick = toggle;
 const map = document.querySelector<HTMLElement>(".map")!;
@@ -38,11 +40,15 @@ function clock() {
   byId("dinner").hidden = elapsed >= 0;
   if (night && current.dinner) {
     const served = 5 - night;
-    actors.forEach((actor, i) => actor.classList.toggle("fed", i < served));
+    actors.forEach((actor, crewIndex) =>
+      actor.classList.toggle("fed", crewIndex < served),
+    );
     const before = current.dinner.before;
     document
       .querySelectorAll("#dinner span")
-      .forEach((name, i) => name.classList.toggle("fed", i < served));
+      .forEach((name, crewIndex) =>
+        name.classList.toggle("fed", crewIndex < served),
+      );
     byId("servings").textContent =
       "Food: " + before + " − " + served + " = " + (before - served) + " left";
     byId("food").textContent = byId("total-food").textContent = String(
@@ -161,27 +167,29 @@ window.addEventListener("visit", (event) => {
   resume = running;
   if (running) toggle();
 
-  const s = current;
-  const i = s.selected;
+  const game = current;
+  const crewIndex = game.selected;
   map.dataset.zoom = job;
   visit.dataset.site = job;
   byId("islandTitle").textContent = places[job];
-  const names = crew.filter((_, k) => s.jobs[k] === job).map((p) => p.name);
+  const names = crew
+    .filter((_, workerIndex) => game.jobs[workerIndex] === job)
+    .map((person) => person.name);
   byId("locals").textContent =
-    (names.join(", ") || "No workers") + "\n" + island(s, job).production;
-  byId("personalRate").textContent = rateLabel(s, i, job);
-  send.disabled = s.jobs[i] === job;
+    (names.join(", ") || "No workers") + "\n" + island(game, job).production;
+  byId("personalRate").textContent = rateLabel(game, crewIndex, job);
+  send.disabled = game.jobs[crewIndex] === job;
   send.textContent = send.disabled
-    ? crew[i].name + " is working here"
-    : "Assign " + crew[i].name + " to " + places[job];
-  const jobs = [...s.jobs];
-  jobs[i] = job;
-  const before = forecast(s);
-  const after = forecast({ ...s, jobs });
+    ? crew[crewIndex].name + " is working here"
+    : "Assign " + crew[crewIndex].name + " to " + places[job];
+  const jobs = [...game.jobs];
+  jobs[crewIndex] = job;
+  const before = forecast(game);
+  const after = forecast({ ...game, jobs });
   const changes = duties
-    .map((j) => {
-      const diff = after[j] - before[j];
-      return diff ? icons[j] + " " + (diff > 0 ? "+" : "") + diff : "";
+    .map((duty) => {
+      const diff = after[duty] - before[duty];
+      return diff ? icons[duty] + " " + (diff > 0 ? "+" : "") + diff : "";
     })
     .filter(Boolean);
   byId("preview").textContent = send.disabled
@@ -194,25 +202,28 @@ window.addEventListener("visit", (event) => {
     assign(job);
     visit.close();
   };
-  extra.disabled = !canHelp(s, job);
-  const gain = forecast({ ...s, extra: job })[job] - forecast(s)[job];
+  extra.disabled = !canHelp(game, job);
+  const gain = forecast({ ...game, extra: job })[job] - forecast(game)[job];
   extra.textContent =
     chores[job] + (extra.disabled ? "" : " +" + gain + " at dusk");
   extra.onclick = () => {
     help(job);
     visit.close();
   };
-  byId("tip").textContent = s.extra
-    ? chores[s.extra] + " at dusk. Keep a worker at " + places[s.extra] + "."
-    : s.phase === "ready"
+  byId("tip").textContent = game.extra
+    ? chores[game.extra] +
+      " at dusk. Keep a worker at " +
+      places[game.extra] +
+      "."
+    : game.phase === "ready"
       ? "Press Play to unlock daily tasks."
       : extra.disabled
         ? "This task needs active production and room for more output."
         : "One extra task per day. Keep this island staffed until dusk.";
   const improve = byId("improve") as HTMLButtonElement;
   improve.textContent =
-    upgrades[job].name + (s.built[job] ? " ✓" : " · View cost");
-  improve.disabled = s.built[job];
+    upgrades[job].name + (game.built[job] ? " ✓" : " · View cost");
+  improve.disabled = game.built[job];
   improve.onclick = () => {
     const wasRunning = resume;
     resume = false;
@@ -248,14 +259,17 @@ const duties = ["food", "wood", "raft"] as const;
 const icons = { food: "🌽", wood: "🪵", raft: "⚓" };
 const items = { ...icons, raft: "🔨" };
 // This animation never changes inventory. It just follows a completed unit.
-function deliver(s: Game, job: Job, pile: HTMLElement) {
+function deliver(game: Game, job: Job, pile: HTMLElement) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const workers = Array.from(actors).filter(
-    (_, i) => s.jobs[i] === job && output(s, i, job) > 0,
+    (_, crewIndex) =>
+      game.jobs[crewIndex] === job && output(game, crewIndex, job) > 0,
   );
   if (!workers.length) return;
   const from =
-    workers[(forecast(s, 0)[job] - 1) % workers.length].getBoundingClientRect();
+    workers[
+      (forecast(game, 0)[job] - 1) % workers.length
+    ].getBoundingClientRect();
   const to = pile.getBoundingClientRect();
   const item = document.createElement("span");
   item.textContent = items[job];
@@ -278,16 +292,14 @@ function deliver(s: Game, job: Job, pile: HTMLElement) {
   });
 }
 
-function render(s: Game) {
-  const live = forecast(s, 0);
-  const previous = current ? forecast(current, 0) : live;
+function renderWeather(game: Game): void {
   const weather = byId("localWeather");
-  const site = s.today?.job;
+  const site = game.today?.job;
   weather.dataset.site = site ?? "";
-  weather.dataset.effect = s.today?.visual ?? "";
-  current = s;
-  overview(s);
-  const work = forecast(s);
+  weather.dataset.effect = game.today?.visual ?? "";
+}
+function renderPiles(game: Game, previous: Record<Job, number>): void {
+  const live = forecast(game, 0);
   for (const job of duties) {
     const pile = byId("pile-" + job);
     const amount = live[job];
@@ -296,91 +308,107 @@ function render(s: Game) {
     pile.querySelector("i")!.textContent = items[job].repeat(
       Math.min(3, amount),
     );
-    if (amount > previous[job]) deliver(s, job, pile);
+    if (amount > previous[job]) deliver(game, job, pile);
   }
-  map.classList.toggle("running", s.phase === "running");
-  const locations = crew.map((p, i) => s.jobs[i] ?? p.home);
-  const climber = s.jobs.lastIndexOf("food");
-  actors.forEach((actor, i) => {
-    const location = locations[i];
-    const group = locations.filter((j) => j === location).length;
-    const index = locations.slice(0, i).filter((j) => j === location).length;
+}
+function renderActors(game: Game): void {
+  const work = forecast(game);
+  const locations = crew.map(
+    (person, crewIndex) => game.jobs[crewIndex] ?? person.home,
+  );
+  const climber = game.jobs.lastIndexOf("food");
+  actors.forEach((actor, crewIndex) => {
+    const location = locations[crewIndex];
+    const group = locations.filter((duty) => duty === location).length;
+    const index = locations
+      .slice(0, crewIndex)
+      .filter((duty) => duty === location).length;
     actor.style.setProperty("--slot", String(index - (group - 1) / 2));
-    actor.style.setProperty("--camp", String(i - 1.5));
+    actor.style.setProperty("--camp", String(crewIndex - 1.5));
     actor.style.setProperty(
       "--travel",
       group >= 3 ? "0.32" : group === 2 ? "0.55" : "1",
     );
     actor.dataset.site = location;
-    actor.dataset.route = i === climber ? "terrace" : "ground";
-    actor.style.setProperty("--delay", -i * 1.37 + "s");
-    actor.style.setProperty("--pace", i * 0.35 + "s");
+    actor.dataset.route = crewIndex === climber ? "terrace" : "ground";
+    actor.style.setProperty("--delay", -crewIndex * 1.37 + "s");
+    actor.style.setProperty("--pace", crewIndex * 0.35 + "s");
     actor.dataset.working = String(
-      !!s.jobs[i] && output(s, i, location) > 0 && work[location] > 0,
+      !!game.jobs[crewIndex] &&
+        output(game, crewIndex, location) > 0 &&
+        work[location] > 0,
     );
-    actor.querySelector("span")!.textContent = crew[i].name;
-    actor.dataset.selected = String(s.selected === i);
+    actor.querySelector("span")!.textContent = crew[crewIndex].name;
+    actor.dataset.selected = String(game.selected === crewIndex);
   });
-
-  running = s.phase === "running";
-  const done = finished(s);
-
+}
+function renderHeader(game: Game): void {
+  const done = finished(game);
   const day = byId("day");
-  if (day.textContent !== String(s.day)) {
-    day.textContent = String(s.day);
+  if (day.textContent !== String(game.day)) {
+    day.textContent = String(game.day);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
       day.parentElement!.animate(
         [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }],
         550,
       );
   }
-  const have = stock(s);
+  const have = stock(game);
   byId("wood").textContent = String(have.wood);
   if (!night) byId("food").textContent = String(have.food);
   else clock();
   byId("raft").textContent = String(have.raft);
   (byId("raftProgress") as HTMLProgressElement).value = have.raft;
-  map.dataset.ending = done ? s.phase : "";
+  map.dataset.ending = done ? game.phase : "";
   play.textContent = running
     ? "Pause"
-    : s.phase === "paused"
+    : game.phase === "paused"
       ? "Resume"
       : "Play";
   play.disabled = done;
-  cards.forEach((button, i) => {
-    const job = s.jobs[i];
-    picks[i].disabled = done;
-    picks[i].setAttribute("aria-pressed", String(s.selected === i));
+}
+function renderCrew(game: Game): void {
+  const done = finished(game);
+  cards.forEach((button, crewIndex) => {
+    const job = game.jobs[crewIndex];
+    picks[crewIndex].disabled = done;
+    picks[crewIndex].setAttribute(
+      "aria-pressed",
+      String(game.selected === crewIndex),
+    );
     button.disabled = done;
-    button.setAttribute("aria-pressed", String(i === s.selected));
+    button.setAttribute("aria-pressed", String(crewIndex === game.selected));
     button.querySelector("small")!.textContent = job ? task[job] : "Idle";
-    button.querySelectorAll<HTMLElement>("[data-rate]").forEach((b) => {
-      const role = b.dataset.rate as Job;
-      const rate = output(s, i, role);
-      b.textContent = icons[role] + rate;
-      b.title = rateLabel(s, i, role);
-      b.classList.toggle("boost", rate > crew[i][role]);
-      b.classList.toggle("penalty", rate < crew[i][role]);
-      b.classList.toggle("chosen", role === job);
+    button.querySelectorAll<HTMLElement>("[data-rate]").forEach((badge) => {
+      const role = badge.dataset.rate as Job;
+      const rate = output(game, crewIndex, role);
+      badge.textContent = icons[role] + rate;
+      badge.title = rateLabel(game, crewIndex, role);
+      badge.classList.toggle("boost", rate > crew[crewIndex][role]);
+      badge.classList.toggle("penalty", rate < crew[crewIndex][role]);
+      badge.classList.toggle("chosen", role === job);
     });
-    rows[i].textContent = job ? places[job] : "Idle";
+    rows[crewIndex].textContent = job ? places[job] : "Idle";
   });
   jobs.forEach((button) => {
-    const j = button.dataset.job as Job;
-    const k = Number(button.dataset.index);
-    const count = output(s, k, j);
-    button.setAttribute("aria-pressed", String(s.jobs[k] === j));
-    compare(button, s, k, j, count);
+    const duty = button.dataset.job as Job;
+    const workerIndex = Number(button.dataset.index);
+    const count = output(game, workerIndex, duty);
+    button.setAttribute(
+      "aria-pressed",
+      String(game.jobs[workerIndex] === duty),
+    );
+    compare(button, game, workerIndex, duty, count);
     const best =
       button.dataset.best === "true" ? " Best for this job today." : "";
-    button.title = rateLabel(s, k, j) + best;
+    button.title = rateLabel(game, workerIndex, duty) + best;
     button.setAttribute(
       "aria-label",
-      crew[k].name +
+      crew[workerIndex].name +
         ": " +
-        task[j] +
+        task[duty] +
         ", base skill " +
-        crew[k][j] +
+        crew[workerIndex][duty] +
         " of 4, output " +
         count +
         best,
@@ -388,55 +416,75 @@ function render(s: Game) {
   });
 
   (byId("manage") as HTMLButtonElement).disabled = done;
-  const i = s.selected;
-  const chance = s.opportunity;
+}
+function renderNews(game: Game): void {
+  const crewIndex = game.selected;
+  const chance = game.opportunity;
   byId("skills").textContent = chance
     ? chance.title +
       " · +3 " +
       (chance.job === "raft" ? "planks" : chance.job) +
       " today"
     : "Per person, per full day · 🪵 Wood   🌽 Food   ⚓ Planks";
-  byId("balance").textContent = byId("summary").textContent;
-  byId("news").textContent = s.today
-    ? byId("today").textContent
-    : s.jobs.some((j) => !j)
-      ? "Shipwrecked! Choose an island for " + crew[i].name + "."
-      : s.extra
-        ? "Daily task: " + chores[s.extra]
+
+  byId("news").textContent = game.today
+    ? forecastText(game, "today")
+    : game.jobs.some((duty) => !duty)
+      ? "Shipwrecked! Choose an island for " + crew[crewIndex].name + "."
+      : game.extra
+        ? "Daily task: " + chores[game.extra]
         : running
           ? "Visit an island • One extra task available"
           : "Clear skies • Build 36 planks to escape";
-  byId("weather").textContent = s.tomorrow
-    ? byId("tomorrow").textContent
-    : s.phase === "ready"
+  byId("weather").textContent = game.tomorrow
+    ? forecastText(game, "tomorrow")
+    : game.phase === "ready"
       ? "Challenge: Escape by day 10"
       : "Tomorrow: Clear skies";
+}
+function renderOutcome(game: Game): void {
+  const done = finished(game);
   document.querySelector<HTMLElement>(".outcome")!.hidden = !done;
   if (done) {
-    const won = s.phase === "won";
-    byId("result").textContent = won
-      ? s.day <= 10
+    const won = game.phase === "won";
+    const headline = won
+      ? game.day <= 10
         ? "Swift escape!"
         : "All four escaped!"
       : "Out of food";
     byId("reason").textContent = won
-      ? "Your crew sailed home on day " + s.day + "."
-      : "The crew needed four meals on day " + s.day + ".";
-    byId("news").textContent = byId("result").textContent;
+      ? "Your crew sailed home on day " + game.day + "."
+      : "The crew needed four meals on day " + game.day + ".";
+    byId("result").textContent = headline;
+    byId("news").textContent = headline;
     byId("weather").textContent = "";
-    byId("balance").textContent = byId("skills").textContent = "";
-    if (s.dinner)
+    byId("skills").textContent = "";
+    if (game.dinner)
       byId("finalMeal").textContent =
         "Dinner: " +
-        s.dinner.eaten +
+        game.dinner.eaten +
         " of 4 fed · " +
-        s.dinner.before +
+        game.dinner.before +
         " food → " +
-        s.food +
+        game.food +
         " left";
     if (matchMedia("(prefers-reduced-motion: reduce)").matches)
       byId("again").focus();
   }
+}
+function render(game: Game): void {
+  const previous = forecast(current ?? game, 0);
+  current = game;
+  running = game.phase === "running";
+  map.classList.toggle("running", running);
+  overview(game);
+  renderWeather(game);
+  renderPiles(game, previous);
+  renderActors(game);
+  renderHeader(game);
+  renderCrew(game);
+  renderNews(game);
+  renderOutcome(game);
 }
 document
   .querySelector(".outcome")!

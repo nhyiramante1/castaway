@@ -1,0 +1,311 @@
+---
+import "@fontsource/fraunces/700.css";
+import "@fontsource/dm-sans/700.css";
+import "../style.css";
+import { getImage } from "astro:assets";
+import scene from "../art/archipelago.png";
+import cove from "../art/archipelago-square.png";
+import faces from "../art/survivors.png";
+import boat from "../art/raft.png";
+import Forest from "../islands/Forest";
+import Farm from "../islands/Farm.vue";
+import Harbor from "../islands/Harbor.svelte";
+import { crew, goal, seconds, upgrades } from "../game.ts";
+const map = await getImage({ src: scene, format: "webp", quality: 88 });
+const square = await getImage({ src: cove, format: "webp", quality: 90 });
+const raft = await getImage({ src: boat, format: "webp", width: 900 });
+const duties = ["wood", "food", "raft"] as const;
+const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Castaway | A survival strategy game</title>
+  </head>
+  <body>
+    <main
+      style={{
+        "--boat": "url(" + raft.src + ")",
+        "--sheet": "url(" + sheet.src + ")",
+      }}
+    >
+      <header>
+        <h1>Castaway</h1>
+        <div class="stats">
+          <div class="dayBadge" aria-live="polite">
+            Day <strong id="day">1</strong>
+          </div>
+          <div>
+            Food <strong id="food">12</strong>
+          </div>
+          <div>
+            Wood <strong id="wood">0</strong>
+          </div>
+          <div>
+            Raft{" "}
+            <strong>
+              <span id="raft">0</span> of {goal}
+            </strong>
+          </div>
+        </div>
+        <nav>
+          <button id="play">Play</button>
+          <button id="restart" aria-label="Restart" title="Restart">
+            ↻
+          </button>
+          <button id="help" aria-label="How to play">
+            ?
+          </button>
+        </nav>
+      </header>
+      <aside class="supplies">
+        <h2>Stockpile now</h2>
+        {(["food", "wood"] as const).map((resource) => (
+          <button data-resource={resource} class="supply">
+            <span>
+              {resource === "food" ? "🌽 Food" : "🪵 Wood"}{" "}
+              <strong id={"total-" + resource}></strong>
+            </span>
+            <small id={"usage-" + resource}></small>
+          </button>
+        ))}
+        <div id="net"></div>
+        <h2>Island forecast</h2>
+        {["today", "tomorrow"].map((day) => (
+          <div class="forecast">
+            <i id={day + "Icon"}></i>
+            <div>
+              <small>{day}</small>
+              <b id={day}></b>
+            </div>
+          </div>
+        ))}
+        <h2>Improvements</h2>
+        <small>Drag supplies to an island or choose below.</small>
+        <div class="plans">
+          {duties.map((j) => (
+            <button data-plan={j}>
+              <i>{upgrades[j].icon}</i>
+              <span>
+                {upgrades[j].name}
+                <small></small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </aside>
+      <section
+        class="map"
+        aria-label="Island assignments"
+        style={{
+          "--square": "url(" + square.src + ")",
+          "--map": "url(" + map.src + ")",
+        }}
+      >
+        <div class="clock">
+          <span id="sun" aria-hidden="true">
+            ☀
+          </span>
+          <div>
+            <b id="period">Morning</b>
+            <small id="time">{seconds}s to dusk</small>
+          </div>
+        </div>
+        <button id="manage" aria-haspopup="dialog">
+          Crew ↗
+        </button>
+        <div class="world">
+          <div id="localWeather" aria-hidden="true"></div>
+          {duties.map((j) => (
+            <div
+              class="structure"
+              id={"structure-" + j}
+              hidden
+              title={upgrades[j].name}
+            >
+              {upgrades[j].icon}
+            </div>
+          ))}
+          <Forest client:load />
+          <Farm client:load />
+          <Harbor client:load />
+          {crew.map((p, i) => (
+            <div class="actor" data-face={i} aria-hidden="true">
+              <i></i>
+              <span>{p.name}</span>
+            </div>
+          ))}
+          {duties.map((job) => (
+            <div class="pile" id={"pile-" + job} aria-hidden="true">
+              <i></i>
+              <b></b>
+            </div>
+          ))}
+          <div class="camp" aria-hidden="true">
+            🔥
+          </div>
+        </div>
+        <section id="dinner" hidden aria-label="Dinner at camp">
+          <strong>Dinner at camp</strong>
+          <div>
+            {crew.map((p) => (
+              <span>{p.name}</span>
+            ))}
+          </div>
+          <b id="servings"></b>
+        </section>
+        <div class="sky" aria-hidden="true"></div>
+        <dialog id="visit" aria-labelledby="islandTitle">
+          <form method="dialog">
+            <button aria-label="Back to map">×</button>
+          </form>
+          <h2 id="islandTitle"></h2>
+          <p id="locals"></p>
+          <p id="personalRate"></p>
+          <p id="preview"></p>
+          <button id="send"></button>
+          <button id="extra"></button>
+          <small id="tip"></small>
+          <button id="improve"></button>
+        </dialog>
+        <dialog id="project" aria-labelledby="planTitle">
+          <h2 id="planTitle"></h2>
+          <p id="planDetails"></p>
+          <p id="cost"></p>
+          <p id="afford"></p>
+          <button id="build">Build</button>
+          <form method="dialog">
+            <button>Cancel</button>
+          </form>
+        </dialog>
+        <div class="outcome" hidden>
+          <h2 id="result"></h2>
+          <p id="reason"></p>
+          <p id="finalMeal"></p>
+          <button id="again">Play again</button>
+        </div>
+      </section>
+      <div class="report" role="status">
+        <span id="news"></span>
+        <span id="weather"></span>
+      </div>
+
+      <section class="deck" aria-label="Select a survivor">
+        {crew.map((p, i) => (
+          <button class="person" aria-pressed={i === 0}>
+            <span class="face" data-face={i}></span>
+            <span>
+              <strong>{p.name}</strong>
+              <small>Idle</small>
+              <span class="rates">
+                {duties.map((job) => (
+                  <b data-rate={job}></b>
+                ))}
+              </span>
+            </span>
+          </button>
+        ))}
+      </section>
+      <div class="hint">
+        <span id="skills"></span>
+        <span id="balance"></span>
+      </div>
+      <dialog id="crewPanel" aria-labelledby="crewTitle">
+        <form method="dialog">
+          <button aria-label="Close crew panel">×</button>
+        </form>
+        <h2 id="crewTitle">Crew skills</h2>
+        <p>Output per person for a full day. Arrows show yesterday → today.</p>
+        {crew.map((p, i) => (
+          <section class="worker">
+            <button class="crewPick" data-id={i}>
+              <i data-face={i}></i>
+              <strong>{p.name}</strong>
+              <small>Idle</small>
+            </button>
+            <div>
+              {[...duties]
+                .sort((a, b) => p[b] - p[a])
+                .map((job) => (
+                  <button data-job={job} data-index={i}>
+                    <span>
+                      {
+                        { wood: "🪵 Wood", food: "🌽 Food", raft: "⚓ Raft" }[
+                          job
+                        ]
+                      }
+                    </span>
+                    <i
+                      class="rating"
+                      style={{ "--score": p[job] * 25 + "%" }}
+                    ></i>
+                    <b></b>
+                  </button>
+                ))}
+            </div>
+          </section>
+        ))}
+        <p id="summary"></p>
+        <form method="dialog">
+          <button id="back">Back to map</button>
+        </form>
+      </dialog>
+      <dialog id="intro" aria-labelledby="welcome">
+        <h2 id="welcome">Four survivors. One raft.</h2>
+        <p>
+          1. Drag a survivor or their card to an island, or tap an island to
+          assign Ada. The next idle survivor is selected for you.
+        </p>
+        <p>
+          2. Use <b>Crew skills</b> to compare everyone’s skills or switch jobs.
+          Try one logger, two farmers and one builder.
+        </p>
+        <p>
+          3. Press <b>Play</b>. At dusk the crew eats four food. Build {goal}{" "}
+          planks to sail home. Watch for gold skill boosts each day. Visit a
+          working island for one extra task each day.
+        </p>
+        <form method="dialog">
+          <button>Explore the islands</button>
+        </form>
+      </dialog>
+      <dialog id="guide" aria-label="How to play">
+        <h2>Get all four home</h2>
+        <p>
+          Shipwrecked with 12 food, your crew needs a raft. Drag a character or
+          card to an island, or select a portrait, then an island. The next idle
+          survivor is selected automatically. Use Crew to compare skills. Change
+          jobs anytime, even while paused.
+        </p>
+        <p>
+          Each island shows what the crew has produced today and the total
+          expected by dusk. The second number includes the first. Stockpile
+          shows what you have left from all days after spending. Crew skills
+          show what one person could produce in a full day. Every second counts.
+          Moving someone keeps completed work. Each {seconds}-second day,
+          loggers gather wood and farmers grow food. Builders use one wood per
+          plank, including fresh wood. Job numbers show each person's potential.
+          The port total accounts for available wood. Visit one working island
+          each day to boost production. Keep it staffed until dusk. Surplus
+          carries over. Drag wood to an island to build an improvement, or
+          choose one from Stockpile. The crew rests at the port for five seconds
+          after dinner.
+        </p>
+        <p>
+          Dinner costs one food per person automatically. Fewer than four meals
+          ends the voyage. A golden 2× event doubles base output for every
+          worker there. Closures stop production for a day. Finish {goal} planks
+          with everyone fed to escape. Optional challenge: escape by day 10.
+          Watch the forecast for local events. Restart clears the voyage.
+        </p>
+        <form method="dialog">
+          <button>Back to camp</button>
+        </form>
+      </dialog>
+    </main>
+    <script src="../page.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,445 @@
+import {
+  crew,
+  stock,
+  upgrades,
+  canHelp,
+  finished,
+  forecast,
+  output,
+  places,
+  seconds,
+  type Game,
+  type Job,
+} from "./game.ts";
+import {
+  help,
+  rateLabel,
+  island,
+  assign,
+  select,
+  subscribe,
+  reset,
+  toggle,
+  tick,
+} from "./store.ts";
+import { enableDrag } from "./drag.ts";
+import { overview, compare } from "./overview.ts";
+const byId = (id: string) => document.getElementById(id)!;
+const cards = document.querySelectorAll<HTMLButtonElement>(".person");
+cards.forEach((button, i) => (button.onclick = () => select(i)));
+const picks = document.querySelectorAll<HTMLButtonElement>(".crewPick");
+picks.forEach((b, i) => (b.onclick = () => select(i)));
+const play = byId("play") as HTMLButtonElement;
+play.onclick = toggle;
+const map = document.querySelector<HTMLElement>(".map")!;
+function clock() {
+  const elapsed = night > 0 ? -night : current.elapsed;
+  map.classList.toggle("night", elapsed < 0);
+  byId("dinner").hidden = elapsed >= 0;
+  if (night && current.dinner) {
+    const served = 5 - night;
+    actors.forEach((actor, i) => actor.classList.toggle("fed", i < served));
+    const before = current.dinner.before;
+    document
+      .querySelectorAll("#dinner span")
+      .forEach((name, i) => name.classList.toggle("fed", i < served));
+    byId("servings").textContent =
+      "Food: " + before + " − " + served + " = " + (before - served) + " left";
+    byId("food").textContent = byId("total-food").textContent = String(
+      before - served - current.spent.food,
+    );
+    byId("usage-food").textContent =
+      "Dinner: " +
+      served +
+      "/4 served · " +
+      (current.food - current.spent.food) +
+      " available at dawn";
+  }
+  if (elapsed < 0) {
+    map.dataset.light = "4";
+    byId("sun").textContent = "☾";
+    byId("period").textContent = "Night";
+    byId("time").textContent = -elapsed + "s to dawn";
+    return;
+  }
+  if (elapsed === 0) overview(current);
+  const fraction = elapsed / seconds;
+  const phase =
+    fraction < 0.28 ? 0 : fraction < 0.62 ? 1 : fraction < 0.84 ? 2 : 3;
+  byId("period").textContent = ["Morning", "Midday", "Afternoon", "Sunset"][
+    phase
+  ];
+  byId("sun").textContent = "☀";
+  byId("time").textContent = seconds - elapsed + "s to dusk";
+  map.dataset.light = String(phase);
+}
+let night = 0;
+let running = false;
+function restart() {
+  night = 0;
+  reset();
+  clock();
+  play.focus();
+}
+byId("restart").onclick = byId("again").onclick = restart;
+function showPanel(id: string) {
+  if (running) toggle();
+  document.querySelector<HTMLDialogElement>("#" + id)!.showModal();
+}
+byId("help").onclick = () => showPanel("guide");
+byId("manage").onclick = () => showPanel("crewPanel");
+const wide = matchMedia("(min-width: 1024px)");
+const panel = document.querySelector<HTMLDialogElement>("#crewPanel")!;
+function dock() {
+  if (panel.open) panel.close();
+  if (wide.matches) panel.setAttribute("open", "");
+}
+wide.onchange = dock;
+dock();
+const intro = document.querySelector<HTMLDialogElement>("#intro")!;
+try {
+  if (!localStorage.getItem("castaway:guide2")) intro.showModal();
+  intro.onclose = intro.onsubmit = () => {
+    try {
+      localStorage.setItem("castaway:guide2", "seen");
+    } catch {}
+  };
+} catch {
+  intro.showModal();
+}
+const jobs = document.querySelectorAll<HTMLButtonElement>("[data-job]");
+jobs.forEach(
+  (button) =>
+    (button.onclick = () =>
+      assign(button.dataset.job as Job, Number(button.dataset.index))),
+);
+const task = {
+  wood: "Cutting wood",
+  food: "Growing food",
+  raft: "Building raft",
+};
+const rows = document.querySelectorAll(".worker small");
+
+const actors = document.querySelectorAll<HTMLElement>(".actor");
+const visit = document.querySelector<HTMLDialogElement>("#visit")!;
+const send = byId("send") as HTMLButtonElement;
+const extra = byId("extra") as HTMLButtonElement;
+let current: Game;
+let resume = false;
+const chores = {
+  food: "Collect extra food",
+  wood: "Collect extra wood",
+  raft: "Build extra planks",
+};
+// Modal dialogs use viewport coordinates. Keep this one inside the visible map.
+function positionVisit() {
+  if (!visit.open) return;
+  const area = map.getBoundingClientRect();
+  const [x, y] = { wood: [0.32, 0.45], food: [0.72, 0.33], raft: [0.68, 0.72] }[
+    visit.dataset.site as Job
+  ];
+  const top = Math.max(0, area.top) + 8;
+  const bottom = Math.min(innerHeight, area.bottom) - 8;
+  visit.style.maxHeight = Math.max(100, bottom - top) + "px";
+  const left = area.left + x * area.width - visit.offsetWidth / 2;
+  const center = area.top + y * area.height - visit.offsetHeight / 2;
+  visit.style.left =
+    Math.max(
+      area.left + 8,
+      Math.min(left, area.right - visit.offsetWidth - 8),
+    ) + "px";
+  visit.style.top =
+    Math.max(top, Math.min(center, bottom - visit.offsetHeight)) + "px";
+}
+new ResizeObserver(positionVisit).observe(map);
+window.addEventListener("resize", positionVisit);
+window.addEventListener("scroll", positionVisit);
+window.addEventListener("visit", (event) => {
+  const job = (event as CustomEvent<Job>).detail;
+  resume = running;
+  if (running) toggle();
+
+  const s = current;
+  const i = s.selected;
+  map.dataset.zoom = job;
+  visit.dataset.site = job;
+  byId("islandTitle").textContent = places[job];
+  const names = crew.filter((_, k) => s.jobs[k] === job).map((p) => p.name);
+  byId("locals").textContent =
+    (names.join(", ") || "No workers") + "\n" + island(s, job).production;
+  byId("personalRate").textContent = rateLabel(s, i, job);
+  send.disabled = s.jobs[i] === job;
+  send.textContent = send.disabled
+    ? crew[i].name + " is working here"
+    : "Assign " + crew[i].name + " to " + places[job];
+  const jobs = [...s.jobs];
+  jobs[i] = job;
+  const before = forecast(s);
+  const after = forecast({ ...s, jobs });
+  const changes = duties
+    .map((j) => {
+      const diff = after[j] - before[j];
+      return diff ? icons[j] + " " + (diff > 0 ? "+" : "") + diff : "";
+    })
+    .filter(Boolean);
+  byId("preview").textContent = send.disabled
+    ? "Already assigned"
+    : changes.length
+      ? "Change by dusk: " + changes.join("  ")
+      : "No change by dusk";
+
+  send.onclick = () => {
+    assign(job);
+    visit.close();
+  };
+  extra.disabled = !canHelp(s, job);
+  const gain = forecast({ ...s, extra: job })[job] - forecast(s)[job];
+  extra.textContent =
+    chores[job] + (extra.disabled ? "" : " +" + gain + " at dusk");
+  extra.onclick = () => {
+    help(job);
+    visit.close();
+  };
+  byId("tip").textContent = s.extra
+    ? chores[s.extra] + " at dusk. Keep a worker at " + places[s.extra] + "."
+    : s.phase === "ready"
+      ? "Press Play to unlock daily tasks."
+      : extra.disabled
+        ? "This task needs active production and room for more output."
+        : "One extra task per day. Keep this island staffed until dusk.";
+  const improve = byId("improve") as HTMLButtonElement;
+  improve.textContent =
+    upgrades[job].name + (s.built[job] ? " ✓" : " · View cost");
+  improve.disabled = s.built[job];
+  improve.onclick = () => {
+    resume = false;
+    visit.close();
+    window.dispatchEvent(new CustomEvent("project", { detail: { job } }));
+  };
+  if (
+    map.getBoundingClientRect().bottom < 320 ||
+    map.getBoundingClientRect().top > innerHeight - 320
+  )
+    map.scrollIntoView({ block: "center" });
+  visit.showModal();
+  positionVisit();
+});
+visit.onclick = (e) => {
+  const r = visit.getBoundingClientRect();
+  if (
+    e.clientX < r.left ||
+    e.clientX > r.right ||
+    e.clientY < r.top ||
+    e.clientY > r.bottom
+  )
+    visit.close();
+};
+visit.onclose = () => {
+  delete map.dataset.zoom;
+  if (resume) toggle();
+};
+
+const duties = ["food", "wood", "raft"] as const;
+const icons = { food: "🌽", wood: "🪵", raft: "⚓" };
+const items = { ...icons, raft: "🔨" };
+// This animation never changes inventory. It just follows a completed unit.
+function deliver(s: Game, job: Job, pile: HTMLElement) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const workers = Array.from(actors).filter(
+    (_, i) => s.jobs[i] === job && output(s, i, job) > 0,
+  );
+  if (!workers.length) return;
+  const from =
+    workers[(forecast(s, 0)[job] - 1) % workers.length].getBoundingClientRect();
+  const to = pile.getBoundingClientRect();
+  const item = document.createElement("span");
+  item.textContent = items[job];
+  item.className = "delivery";
+  pile.append(item);
+  const dx = from.left + from.width / 2 - to.left,
+    dy = from.top + from.height / 2 - to.top;
+  const flight = item.animate(
+    [
+      { transform: "translate(" + dx + "px," + dy + "px)" },
+      { transform: "translate(" + dx / 2 + "px," + (dy / 2 - 40) + "px)" },
+      { transform: "translate(0,0) scale(.6)" },
+    ],
+    650,
+  );
+  flight.onfinish = () => item.remove();
+  pile.animate([{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], {
+    duration: 350,
+    delay: 500,
+  });
+}
+
+function render(s: Game) {
+  const live = forecast(s, 0);
+  const previous = current ? forecast(current, 0) : live;
+  const weather = byId("localWeather");
+  const site = s.today?.job;
+  weather.dataset.site = site ?? "";
+  weather.dataset.effect = !site
+    ? ""
+    : site === "food"
+      ? s.today?.multiplier
+        ? "rain"
+        : "heat"
+      : site === "raft"
+        ? s.today?.multiplier
+          ? "shine"
+          : "storm"
+        : s.today?.multiplier
+          ? "leaves"
+          : "tracks";
+  current = s;
+  overview(s);
+  const work = forecast(s);
+  for (const job of duties) {
+    const pile = byId("pile-" + job);
+    const amount = live[job];
+    pile.hidden = !amount;
+    pile.querySelector("b")!.textContent = String(amount);
+    pile.querySelector("i")!.textContent = items[job].repeat(
+      Math.min(3, amount),
+    );
+    if (amount > previous[job]) deliver(s, job, pile);
+  }
+  map.classList.toggle("running", s.phase === "running");
+  const locations = crew.map((p, i) => s.jobs[i] ?? p.home);
+  actors.forEach((actor, i) => {
+    const location = locations[i];
+    const group = locations.filter((j) => j === location).length;
+    const index = locations.slice(0, i).filter((j) => j === location).length;
+    actor.style.setProperty("--slot", String(index - (group - 1) / 2));
+    actor.style.setProperty("--camp", String(i - 1.5));
+    actor.dataset.site = location;
+    actor.dataset.working = String(
+      !!s.jobs[i] && output(s, i, location) > 0 && work[location] > 0,
+    );
+    actor.querySelector("span")!.textContent = crew[i].name;
+    actor.dataset.selected = String(s.selected === i);
+  });
+
+  running = s.phase === "running";
+  const done = finished(s);
+
+  const day = byId("day");
+  if (day.textContent !== String(s.day)) {
+    day.textContent = String(s.day);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      day.parentElement!.animate(
+        [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }],
+        550,
+      );
+  }
+  const have = stock(s);
+  byId("wood").textContent = String(have.wood);
+  if (!night) byId("food").textContent = String(have.food);
+  else clock();
+  byId("raft").textContent = String(s.raft + live.raft);
+  play.textContent = running
+    ? "Pause"
+    : s.phase === "paused"
+      ? "Resume"
+      : "Play";
+  play.disabled = done;
+  cards.forEach((button, i) => {
+    const job = s.jobs[i];
+    picks[i].disabled = done;
+    picks[i].setAttribute("aria-pressed", String(s.selected === i));
+    button.disabled = done;
+    button.setAttribute("aria-pressed", String(i === s.selected));
+    button.querySelector("small")!.textContent = job ? task[job] : "Idle";
+    button.querySelectorAll<HTMLElement>("[data-rate]").forEach((b) => {
+      const role = b.dataset.rate as Job;
+      const rate = output(s, i, role);
+      b.textContent = icons[role] + rate;
+      b.title = rateLabel(s, i, role);
+      b.classList.toggle("boost", rate > crew[i][role]);
+      b.classList.toggle("penalty", rate < crew[i][role]);
+      b.classList.toggle("chosen", role === job);
+    });
+    rows[i].textContent = job ? places[job] : "Idle";
+  });
+  jobs.forEach((button) => {
+    const j = button.dataset.job as Job;
+    const k = Number(button.dataset.index);
+    const count = output(s, k, j);
+    button.setAttribute("aria-pressed", String(s.jobs[k] === j));
+    compare(button, s, k, j, count);
+    button.title = rateLabel(s, k, j);
+    button.setAttribute(
+      "aria-label",
+      crew[k].name +
+        ": " +
+        task[j] +
+        ", base skill " +
+        crew[k][j] +
+        " of 4, output " +
+        count,
+    );
+  });
+
+  (byId("manage") as HTMLButtonElement).disabled = done;
+  const i = s.selected;
+  const chance = s.opportunity;
+  byId("skills").textContent = chance
+    ? chance.title +
+      " · +3 " +
+      (chance.job === "raft" ? "planks" : chance.job) +
+      " today"
+    : "Per person, per full day · 🪵 Wood   🌽 Food   ⚓ Planks";
+  byId("balance").textContent = byId("summary").textContent;
+  byId("news").textContent = s.today
+    ? byId("today").textContent
+    : s.jobs.some((j) => !j)
+      ? "Shipwrecked! Choose an island for " + crew[i].name + "."
+      : s.extra
+        ? "Daily task: " + chores[s.extra]
+        : running
+          ? "Visit an island • One extra task available"
+          : "Clear skies • Build 36 planks to escape";
+  byId("weather").textContent = s.tomorrow
+    ? byId("tomorrow").textContent
+    : s.phase === "ready"
+      ? "Challenge: Escape by day 10"
+      : "Tomorrow: Clear skies";
+  document.querySelector<HTMLElement>(".outcome")!.hidden = !done;
+  if (done) {
+    const won = s.phase === "won";
+    byId("result").textContent = won
+      ? s.day <= 10
+        ? "Swift escape!"
+        : "All four escaped!"
+      : "Out of food";
+    byId("reason").textContent = won
+      ? "Your crew sailed home on day " + s.day + "."
+      : "The crew needed four meals on day " + s.day + ".";
+    byId("news").textContent = byId("result").textContent;
+    byId("weather").textContent = "";
+    byId("balance").textContent = byId("skills").textContent = "";
+    if (s.dinner)
+      byId("finalMeal").textContent =
+        "Dinner: " +
+        s.dinner.eaten +
+        " of 4 fed · " +
+        s.dinner.before +
+        " food → " +
+        s.food +
+        " left";
+    byId("again").focus();
+  }
+}
+subscribe(render);
+enableDrag(() => current);
+setInterval(() => {
+  if (!running || map.classList.contains("dragging")) return;
+  if (night > 0) night--;
+  else {
+    const previous = current.day;
+    tick();
+    if (previous !== current.day) night = 5;
+  }
+  clock();
+}, 1000);

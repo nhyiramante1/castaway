@@ -598,28 +598,12 @@ dialog {
 .boat:is([data-stage="1"], [data-stage="2"]) {
   clip-path: inset(0 0 10%);
 }
-@keyframes work {
-  0%,
-  100% {
-    transform: translateX(-8%) rotate(-3deg);
-  }
-  45% {
-    transform: translateX(10%) rotate(5deg);
-  }
-  60% {
-    transform: translate(10%, -4%);
-  }
-}
 @keyframes bob {
   50% {
     transform: translateY(-4px) rotate(2deg);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .running:not(.night) .actor[data-working="true"] i {
-    animation: work 2.4s ease-in-out infinite;
-  }
-
   .running .boat,
   .running .camp {
     animation: bob 3s ease-in-out infinite;
@@ -818,18 +802,6 @@ dialog {
 .actor[data-face="3"] i {
   background-size: 380% 100%;
 }
-.map.running .world .actor[data-face="0"] i {
-  animation-delay: -0.6s;
-}
-.map.running .world .actor[data-face="1"] i {
-  animation-duration: 3.5s;
-}
-.map.running .world .actor[data-face="2"] i {
-  animation-delay: -1.3s;
-}
-.map.running .world .actor[data-face="3"] i {
-  animation-duration: 1.9s;
-}
 .night .actor span {
   white-space: nowrap;
 }
@@ -899,30 +871,116 @@ dialog {
   font-size: 24px;
   filter: drop-shadow(0 1px 3px #312511);
 }
-@keyframes pace {
+.actor[data-site="food"] {
+  --reach: 78%;
+  --rise: -9%;
+  --gesture: pick;
+  --cycle: 7s;
+}
+.actor[data-site="wood"] {
+  --reach: -63%;
+  --rise: -4%;
+  --gesture: chop;
+  --cycle: 6s;
+}
+.actor[data-site="raft"] {
+  --reach: 68%;
+  --rise: 3%;
+  --gesture: fitPlank;
+  --cycle: 5s;
+}
+/* A purchased station extends the trip to the equipment. */
+.world:has(#structure-food:not([hidden])) .actor[data-site="food"] {
+  --reach: 119%;
+  --rise: -16%;
+}
+.world:has(#structure-wood:not([hidden])) .actor[data-site="wood"] {
+  --reach: -108%;
+  --rise: -10%;
+}
+.world:has(#structure-raft:not([hidden])) .actor[data-site="raft"] {
+  --reach: 115%;
+  --rise: -3%;
+}
+@keyframes route {
   0%,
   100% {
-    translate: -48% 0;
+    translate: calc(var(--reach) * var(--travel) * -0.55) 0;
   }
-  12%,
-  20%,
-  28% {
-    translate: -10% -4%;
+  33%,
+  64% {
+    translate: calc(var(--reach) * var(--travel)) var(--rise);
   }
-  16%,
-  24% {
-    translate: -10% 0;
+}
+@keyframes pick {
+  40%,
+  55% {
+    transform: rotate(14deg) scaleY(0.78);
+  }
+  48%,
+  62% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes chop {
+  35%,
+  47%,
+  59% {
+    transform: rotate(9deg);
   }
   40%,
-  68% {
-    translate: 55% 0;
+  52%,
+  64% {
+    transform: rotate(-13deg) scaleY(0.94);
   }
-  76%,
-  86% {
-    translate: 5% -5%;
+}
+@keyframes fitPlank {
+  34%,
+  65% {
+    transform: rotate(6deg);
   }
-  81% {
-    translate: 5% 0;
+  40%,
+  50%,
+  60% {
+    transform: rotate(11deg) scaleY(0.9);
+  }
+}
+.world::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 13%;
+  left: 7%;
+  width: 14px;
+  height: 7px;
+  border-radius: 100% 0;
+  background: #b4cf38;
+  box-shadow:
+    45px -23px #789b30,
+    -20px 21px #e6bd41;
+  opacity: 0;
+}
+@keyframes flutter {
+  15%,
+  72% {
+    opacity: 0.9;
+  }
+  45% {
+    translate: 42px 38px;
+    rotate: 28deg;
+  }
+  100% {
+    translate: 14px 101px;
+    rotate: -25deg;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .running:not(.night) .world::before {
+    animation: flutter 8s ease-in-out infinite;
+  }
+  .running:not(.night) .actor[data-working="true"] i {
+    animation: var(--gesture) var(--cycle) ease-in-out infinite;
   }
 }
 @keyframes hammer {
@@ -938,10 +996,10 @@ dialog {
 }
 @media (prefers-reduced-motion: no-preference) {
   .running:not(.night) .actor[data-working="true"] {
-    animation: pace 6s ease-in-out infinite;
+    animation: route var(--cycle) ease-in-out infinite;
   }
   .running:not(.night) .actor[data-working="true"] i:after {
-    animation: hammer 1.35s infinite;
+    animation: hammer 1.25s infinite;
     transform-origin: bottom left;
   }
   .running.night .actor i {
@@ -1230,19 +1288,25 @@ dialog {
   position: absolute;
   pointer-events: none;
   filter: drop-shadow(2px 2px 3px #321d0c);
-  font-size: 26px;
+
+  width: 11%;
+  aspect-ratio: 1;
+  background: var(--equipment) no-repeat 0 center/300% auto;
+  transform: translateY(-100%);
 }
 #structure-wood {
-  left: 7%;
-  top: 43%;
+  left: 4%;
+  top: 45%;
 }
 #structure-food {
-  right: 6%;
-  top: 30%;
+  right: 3%;
+  top: 35%;
+  background-position: 50% center;
 }
 #structure-raft {
   right: 12%;
-  top: 65%;
+  top: 74%;
+  background-position: 100% center;
 }
 .worker button {
   grid-template-columns: 76px 1fr 38px 13px;

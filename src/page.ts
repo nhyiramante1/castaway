@@ -301,6 +301,7 @@ function render(s: Game) {
     const index = locations.slice(0, i).filter((j) => j === location).length;
     actor.style.setProperty("--slot", String(index - (group - 1) / 2));
     actor.style.setProperty("--camp", String(i - 1.5));
+    actor.style.setProperty("--travel", group >= 3 ? "0.4" : "1");
     actor.dataset.site = location;
     actor.dataset.working = String(
       !!s.jobs[i] && output(s, i, location) > 0 && work[location] > 0,

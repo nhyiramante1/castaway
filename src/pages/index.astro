@@ -6,6 +6,7 @@ import { getImage } from "astro:assets";
 import scene from "../art/archipelago.png";
 import cove from "../art/archipelago-square.png";
 import faces from "../art/survivors.png";
+import equipment from "../art/upgrades.png";
 import boat from "../art/raft.png";
 import Forest from "../islands/Forest";
 import Farm from "../islands/Farm.vue";
@@ -13,6 +14,11 @@ import Harbor from "../islands/Harbor.svelte";
 import { crew, goal, seconds, upgrades } from "../game.ts";
 const map = await getImage({ src: scene, format: "webp", quality: 88 });
 const square = await getImage({ src: cove, format: "webp", quality: 90 });
+const equipmentSheet = await getImage({
+  src: equipment,
+  format: "webp",
+  width: 900,
+});
 const raft = await getImage({ src: boat, format: "webp", width: 900 });
 const duties = ["wood", "food", "raft"] as const;
 const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
@@ -28,6 +34,7 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
   <body>
     <main
       style={{
+        "--equipment": "url(" + equipmentSheet.src + ")",
         "--boat": "url(" + raft.src + ")",
         "--sheet": "url(" + sheet.src + ")",
       }}
@@ -124,10 +131,9 @@ const sheet = await getImage({ src: faces, format: "webp", width: 1024 });
               class="structure"
               id={"structure-" + j}
               hidden
-              title={upgrades[j].name}
-            >
-              {upgrades[j].icon}
-            </div>
+              role="img"
+              aria-label={upgrades[j].name}
+            ></div>
           ))}
           <Forest client:load />
           <Farm client:load />

@@ -15,7 +15,7 @@ export default function Forest() {
       aria-haspopup="dialog"
     >
       <strong>
-        🪵 Timber Isle{info.condition} <b>{info.production}</b>
+        🪵 Timberland{info.condition} <b>{info.production}</b>
       </strong>
       <small>{info.roster}</small>
     </button>

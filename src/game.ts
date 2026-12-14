@@ -1,8 +1,8 @@
 export type Job = "wood" | "food" | "raft";
 export const places = {
-  wood: "Timber Isle",
+  wood: "Timberland",
   food: "Harvest Isle",
-  raft: "Haven Port",
+  raft: "Port Gellhorn",
 };
 export const crew = [
   { name: "Ada", wood: 2, food: 4, raft: 1, home: "wood" },

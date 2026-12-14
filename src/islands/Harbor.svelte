@@ -13,7 +13,9 @@
   onclick={() => visit("raft")}
   aria-haspopup="dialog"
 >
-  <strong>⚓ Haven Port{info.condition} <b>{info.production}</b></strong><small>
+  <strong>
+    ⚓ Port Gellhorn{info.condition} <b>{info.production}</b>
+  </strong><small>
     {info.roster}
   </small>
 </button>{#if info.built > 0}<div

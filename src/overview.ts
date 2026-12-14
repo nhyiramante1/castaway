@@ -15,8 +15,10 @@ const el = (id: string) => document.getElementById(id)!;
 const plans = document.querySelectorAll<HTMLButtonElement>("[data-plan]");
 const panel = document.querySelector<HTMLDialogElement>("#project")!;
 const build = el("build") as HTMLButtonElement;
-const price = (job: Job) =>
-  upgrades[job].wood + " wood" + (upgrades[job].food ? " + 4 food" : "");
+const price = (job: Job): string => {
+  const { wood, food } = upgrades[job];
+  return wood + " wood" + (food ? " + " + food + " food" : "");
+};
 let current: Game;
 let noticeTimer: number;
 function review(
